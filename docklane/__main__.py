@@ -105,7 +105,7 @@ class Window(Gtk.ApplicationWindow):
         if chosen:
             self.start(label, handler, selected, chosen, *options)
 
-    def refresh_devices(self, *_):
+    def refresh_devices(self, *_signal_args):
         self.start(_("Looking for USB devices"), device.connected_devices,
                    on_success=self.show_devices)
 
@@ -161,13 +161,13 @@ class Window(Gtk.ApplicationWindow):
         self.update_controls()
         return GLib.SOURCE_REMOVE
 
-    def cancel_operation(self, *_):
+    def cancel_operation(self, *_signal_args):
         if self.cancel is not None:
             self.cancel.set()
             self.cancel_button.set_sensitive(False)
             self.status.set_text(_("Cancelling…"))
 
-    def on_close(self, *_):
+    def on_close(self, *_signal_args):
         if self.cancel is None:
             return False
         self.status.set_text(_("Wait for the operation to finish, or choose Cancel."))

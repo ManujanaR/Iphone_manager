@@ -64,7 +64,9 @@ def run_tool(arguments, *, cancel=None, timeout=45):
 
 
 def valid_udid(value):
-    return bool(re.fullmatch(r"[0-9a-fA-F]{40}|[0-9a-fA-F]{8}-[0-9a-fA-F]{16}", value))
+    return isinstance(value, str) and bool(
+        re.fullmatch(r"[0-9a-fA-F]{40}|[0-9a-fA-F]{8}-[0-9a-fA-F]{16}", value)
+    )
 
 
 def connected_devices(cancel=None):

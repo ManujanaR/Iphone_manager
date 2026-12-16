@@ -34,6 +34,14 @@ class DeviceTests(unittest.TestCase):
             with self.assertRaisesRegex(device.DeviceError, "Trust declined"):
                 device.pair(UDID)
 
+    def test_empty_device_selection_stops_before_running_a_tool(self):
+        with patch.object(device, "run_tool") as run:
+            for action in (device.pair, device.device_info):
+                with self.subTest(action=action.__name__):
+                    with self.assertRaisesRegex(device.DeviceError, "Select a connected USB device"):
+                        action(None)
+            run.assert_not_called()
+
     def test_device_info_limits_output_to_intended_fields(self):
         raw = plistlib.dumps({"DeviceName": "Test iPhone", "SerialNumber": "test-secret"})
         with patch.object(device, "run_tool", return_value=raw.decode()):
