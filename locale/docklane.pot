@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Docklane\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 01:13+0530\n"
+"POT-Creation-Date: 2026-12-17 01:16+0530\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -198,7 +198,7 @@ msgstr ""
 msgid "Device class"
 msgstr ""
 
-#: docklane/device.py:105 docklane/device.py:118 docklane/parts.py:111
+#: docklane/device.py:105 docklane/device.py:118 docklane/parts.py:119
 msgid "Unavailable"
 msgstr ""
 
@@ -273,58 +273,77 @@ msgid "Rear camera"
 msgstr ""
 
 #: docklane/parts.py:66
-#, python-format
-msgid "Could not read hardware data for %s."
+msgid "[device ID]"
 msgstr ""
 
-#: docklane/parts.py:89
+#: docklane/parts.py:67
+#, python-format
+msgid "Could not read hardware data for %(parts)s: %(error)s"
+msgstr ""
+
+#: docklane/parts.py:71
+#, python-format
+msgid "Diagnostics returned unreadable data for %s."
+msgstr ""
+
+#: docklane/parts.py:81
+#, python-format
+msgid "Diagnostics returned conflicting serials for %s."
+msgstr ""
+
+#: docklane/parts.py:84
+#, python-format
+msgid "Diagnostics returned no usable serial for %s."
+msgstr ""
+
+#: docklane/parts.py:97
 msgid "Could not read the Docklane parts reference."
 msgstr ""
 
-#: docklane/parts.py:91
+#: docklane/parts.py:99
 msgid "This reference belongs to a different iPhone."
 msgstr ""
 
-#: docklane/parts.py:99
+#: docklane/parts.py:107
 msgid ""
 "Comparison with a saved reference. A serial match cannot prove authenticity."
 msgstr ""
 
-#: docklane/parts.py:101
+#: docklane/parts.py:109
 msgid "Current readings. A saved reference is needed to detect changes."
 msgstr ""
 
-#: docklane/parts.py:107
+#: docklane/parts.py:115
 msgid "Matches reference"
 msgstr ""
 
-#: docklane/parts.py:107
+#: docklane/parts.py:115
 msgid "Differs from reference"
 msgstr ""
 
-#: docklane/parts.py:109
+#: docklane/parts.py:117
 msgid "Unverifiable"
 msgstr ""
 
-#: docklane/parts.py:110
+#: docklane/parts.py:118
 #, python-format
 msgid "%(part)s: %(serial)s — %(status)s"
 msgstr ""
 
-#: docklane/parts.py:114
+#: docklane/parts.py:122
 #, python-format
 msgid "  Reference serial: %s"
 msgstr ""
 
-#: docklane/parts.py:115
+#: docklane/parts.py:123
 msgid "On iPhone: Settings → General → About → Parts and Service History."
 msgstr ""
 
-#: docklane/parts.py:122
+#: docklane/parts.py:131
 msgid "No component serials were available to save."
 msgstr ""
 
-#: docklane/parts.py:127
+#: docklane/parts.py:139
 #, python-format
 msgid "Saved parts reference to %s"
 msgstr ""

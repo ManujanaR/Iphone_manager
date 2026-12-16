@@ -56,16 +56,21 @@ def read_parts(udid, cancel):
     readings = {}
     notices = []
     for arguments, components in part_queries():
+        labels = ", ".join(label for _part, label, _keys in components)
         try:
             output = device.device_command("idevicediagnostics", udid, *arguments, cancel=cancel)
             properties = list(registry_properties(plistlib.loads(output.encode())))
         except device.Cancelled:
             raise
-        except (device.DeviceError, ValueError, plistlib.InvalidFileException, ExpatError):
-            labels = ", ".join(label for _part, label, _keys in components)
-            notices.append(_("Could not read hardware data for %s.") % labels)
+        except device.DeviceError as error:
+            detail = re.sub(re.escape(udid), _("[device ID]"), str(error), flags=re.IGNORECASE)
+            notices.append(_("Could not read hardware data for %(parts)s: %(error)s") %
+                           {"parts": labels, "error": detail})
             continue
-        for part, _label, keys in components:
+        except (ValueError, plistlib.InvalidFileException, ExpatError):
+            notices.append(_("Diagnostics returned unreadable data for %s.") % labels)
+            continue
+        for part, label, keys in components:
             for key in keys:
                 values = {serial_value(entry.get(key)) for entry in properties}
                 values.discard(None)
@@ -73,7 +78,10 @@ def read_parts(udid, cancel):
                     readings[part] = values.pop()
                     break
                 if values:
+                    notices.append(_("Diagnostics returned conflicting serials for %s.") % label)
                     break
+            else:
+                notices.append(_("Diagnostics returned no usable serial for %s.") % label)
     device.check_cancelled(cancel)
     return readings, notices
 
@@ -117,9 +125,13 @@ def report(udid, reference_path=None, cancel=None):
 
 
 def save_reference(udid, path, cancel=None):
-    readings, _notices = read_parts(udid, cancel)
+    readings, notices = read_parts(udid, cancel)
     if not readings:
-        raise device.DeviceError(_("No component serials were available to save."))
+        raise device.DeviceError("\n".join([
+            _("No component serials were available to save."),
+            "",
+            *notices,
+        ]))
     document = json.dumps({"version": 1, "device_id": udid, "parts": readings}, indent=2) + "\n"
     with open(path, "x", encoding="utf-8",
               opener=lambda filename, flags: os.open(filename, flags, 0o600)) as target:

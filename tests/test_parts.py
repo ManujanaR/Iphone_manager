@@ -32,7 +32,8 @@ class PartsTests(unittest.TestCase):
         self.assertIn("Display: Unavailable — Unverifiable", report)
         self.assertIn("Front camera: Unavailable — Unverifiable", report)
         self.assertIn("Rear camera: RC001234 — Unverifiable", report)
-        self.assertIn("Could not read hardware data for Display.", report)
+        self.assertIn("Could not read hardware data for Display: Unsupported", report)
+        self.assertIn("Diagnostics returned conflicting serials for Front camera.", report)
 
     def test_compare_reference_detects_equal_and_different_serials(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -68,3 +69,15 @@ class PartsTests(unittest.TestCase):
             with self.assertRaises(device.Cancelled):
                 parts.report(UDID)
         self.assertEqual(command.call_count, 1)
+
+    def test_empty_reference_explains_failed_and_empty_queries(self):
+        with tempfile.TemporaryDirectory() as folder:
+            reference = Path(folder) / "phone.parts-reference.json"
+            with mocked_readings(device.DeviceError(f"No device found with udid {UDID}."), {}, {}):
+                with self.assertRaises(device.DeviceError) as caught:
+                    parts.save_reference(UDID, reference)
+            message = str(caught.exception)
+            self.assertIn("No device found", message)
+            self.assertIn("Diagnostics returned no usable serial for Display.", message)
+            self.assertNotIn(UDID, message)
+            self.assertFalse(reference.exists())
