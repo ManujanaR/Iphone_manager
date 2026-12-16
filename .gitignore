@@ -9,3 +9,6 @@ dist/
 *.ipsw
 *.pcap*
 *.mo
+/backup-*/
+/photos-*/
+/media-*/
