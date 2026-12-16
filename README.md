@@ -27,6 +27,12 @@ python3 -m docklane
 
 Connect and unlock the device, select **Refresh**, then pair and accept the trust prompt on the device. Exports and backups each create a new private folder in your chosen destination. Incomplete operations keep a folder ending in `.partial`. Docklane uses the phone's existing backup encryption setting. Choose a destination outside the checkout for phone data.
 
+## Parts report
+
+Choose **Parts report → Read current parts** to see the battery, display, and camera serials that iOS exposes over USB. To compare readings over time, use **Save parts reference**, then select that file through **Parts report → Compare with reference** on the same iPhone. The file contains the device identifier and component serials, so keep it private.
+
+The reference records the hardware at the time you save it. It cannot establish what shipped from the factory or detect changes made before the saved reading. On supported iPhones, check **Settings → General → About → Parts and Service History** for Apple's repair records. [Apple Support](https://support.apple.com/en-us/102658)
+
 ## Build and translate
 
 - `make test` runs the backend fixtures without a phone.

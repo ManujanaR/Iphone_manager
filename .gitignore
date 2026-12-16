@@ -12,3 +12,5 @@ dist/
 /backup-*/
 /photos-*/
 /media-*/
+*.parts-reference.json
+docklane-parts-reference*.json

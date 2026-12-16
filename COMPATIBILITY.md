@@ -12,7 +12,8 @@ The file manager exports operations for directory listing, capacity, upload, dow
 | Device information | Identity, iOS version and available storage fields from Lockdown | Fixture tests. Real iPhone pending. |
 | Photo and media transfer | Read-only AFC export to the Linux computer | Fixture tests. Real iPhone pending. File import and on-device management pending. |
 | Local backup | MobileBackup2 with a new folder per backup | Fixture tests. Real iPhone pending. |
-| Apps and diagnostics | View installed apps and diagnostics returned by the device | Real iPhone pending. App management and verification report parity pending. |
+| Apps and diagnostics | View installed apps and diagnostics returned by the device | App management parity pending. |
+| Parts verification | Show component serials exposed over USB and compare against a saved reference for the same device | Fixture tests. Live availability varies by device and iOS. Factory records and Apple repair history are unavailable through this workflow. |
 | Backup restore, firmware restore, erase | Unavailable in the app | Requires a separate test device. |
 | Other toolbox utilities and managed services | Pending reference inventory | Establish requirements and observed outcomes before claiming parity. |
 
