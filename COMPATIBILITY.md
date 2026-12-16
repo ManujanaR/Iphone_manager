@@ -6,6 +6,8 @@ These static observations establish feature candidates. Windows runtime behavior
 
 The file manager exports operations for directory listing, capacity, upload, download, and deletion. The media module exposes photo and ringtone operations and playlist management. The backup module has backup and restore, password management, and erase entry points. The toolbox module exposes screenshots and a device log lifecycle. These exports identify the scope to check on the reference builds.
 
+The Windows verification flow references the vendor inspection page and a device-check web endpoint in `3uTools.exe`. The bundled `idm_info.dll` battery reader queries I/O Registry by class for `IOPMPowerSource` and `AppleSmartBatteryPack`. Its calls are at `0x180014153` and `0x180014233`, respectively. Docklane tries the same read-only battery classes if the named query cannot read a serial. The original Windows network requests and factory record responses remain unverified. [3uTools verification documentation](https://www.3u.com/tutorial/articles/7614/)
+
 | Reference workflow | Docklane implementation | Verification |
 | --- | --- | --- |
 | USB detection, trust, pairing | Explicit per-device discovery and pairing | Fixture tests. Real iPhone pending. |
@@ -13,7 +15,7 @@ The file manager exports operations for directory listing, capacity, upload, dow
 | Photo and media transfer | Read-only AFC export to the Linux computer | Fixture tests. Real iPhone pending. File import and on-device management pending. |
 | Local backup | MobileBackup2 with a new folder per backup | Fixture tests. Real iPhone pending. |
 | Apps and diagnostics | View installed apps and diagnostics returned by the device | App management parity pending. |
-| Parts verification | Show component serials exposed over USB and compare against a saved reference for the same device | Fixture tests. Live availability varies by device and iOS. Factory records and Apple repair history are unavailable through this workflow. |
+| Parts verification | Show device details, storage capacity, and component serials exposed over USB. Compare parts against a saved reference for the same device. | Fixture tests. Live availability varies by device and iOS. Factory records and Apple repair history are unavailable through this workflow. |
 | Backup restore, firmware restore, erase | Unavailable in the app | Requires a separate test device. |
 | Other toolbox utilities and managed services | Pending reference inventory | Establish requirements and observed outcomes before claiming parity. |
 

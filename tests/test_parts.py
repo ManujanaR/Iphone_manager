@@ -1,3 +1,4 @@
+from contextlib import contextmanager
 from pathlib import Path
 import plistlib
 import tempfile
@@ -10,12 +11,18 @@ from docklane import device, parts
 UDID = "00008110-000012345678901A"
 
 
+@contextmanager
 def mocked_readings(*responses):
     outputs = [
         response if isinstance(response, Exception) else plistlib.dumps(response).decode()
         for response in responses
     ]
-    return patch.object(device, "device_command", side_effect=outputs)
+    outputs.extend([plistlib.dumps({}).decode()] * 2)
+    with (
+        patch.object(device, "device_command", side_effect=outputs) as command,
+        patch.object(parts, "class_battery_serial", return_value=(None, [])),
+    ):
+        yield command
 
 
 class PartsTests(unittest.TestCase):
@@ -81,3 +88,22 @@ class PartsTests(unittest.TestCase):
             self.assertIn("Diagnostics returned no usable serial for Display.", message)
             self.assertNotIn(UDID, message)
             self.assertFalse(reference.exists())
+
+    def test_battery_class_lookup_can_recover_a_serial_from_the_second_class(self):
+        failure = device.DeviceError("No registry data for IOPMPowerSource.")
+        battery = plistlib.dumps({"IORegistry": {"BatteryData": {"Serial": "BATT12345"}}})
+        with patch.object(device, "run_tool", side_effect=[failure, battery.decode()]) as run:
+            self.assertEqual(parts.class_battery_serial(UDID, None), ("BATT12345", []))
+        self.assertEqual([call.args[0][-1] for call in run.call_args_list],
+                         ["IOPMPowerSource", "AppleSmartBatteryPack"])
+
+    def test_device_fields_can_be_read_without_any_component_serials(self):
+        with mocked_readings(
+            {}, {}, {},
+            {"ProductType": "iPhone14,2", "ProductVersion": "26.2"},
+            {"TotalDiskCapacity": 256_000_000_000},
+        ):
+            report = parts.report(UDID)
+        self.assertIn("Model identifier: iPhone14,2", report)
+        self.assertIn("Storage capacity: 256.0 GB", report)
+        self.assertIn("Battery: Unavailable — Unverifiable", report)
