@@ -1,2 +1,2 @@
 #!/bin/sh
-PYTHONPATH=/usr/lib/docklane exec /usr/bin/python3 -m docklane "$@"
+PYTHONPATH=/usr/lib/docklane exec /usr/bin/python3 -P -m docklane "$@"

@@ -26,7 +26,12 @@ deb:
 	mkdir -p build/deb/DEBIAN dist
 	$(MAKE) install DESTDIR="$(CURDIR)/build/deb"
 	install -m644 packaging/debian/control build/deb/DEBIAN/control
-	dpkg-deb --root-owner-group --build build/deb "dist/docklane_$(VERSION)_all.deb"
+	printf '2.0\n' > build/debian-binary
+	tar --owner=0 --group=0 --numeric-owner -C build/deb/DEBIAN -czf build/control.tar.gz .
+	tar --owner=0 --group=0 --numeric-owner --exclude=./DEBIAN -C build/deb -czf build/data.tar.gz .
+	rm -f "dist/docklane_$(VERSION)_all.deb.tmp"
+	ar rcD "dist/docklane_$(VERSION)_all.deb.tmp" build/debian-binary build/control.tar.gz build/data.tar.gz
+	mv "dist/docklane_$(VERSION)_all.deb.tmp" "dist/docklane_$(VERSION)_all.deb"
 
 rpm:
 	mkdir -p build/rpm/SOURCES dist

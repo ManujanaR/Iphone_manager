@@ -23,5 +23,5 @@ Connect and unlock the device, select **Refresh**, then pair and accept the trus
 ## Build and translate
 
 - `make test` runs the backend fixtures without a phone.
-- `make deb` builds the DEB with `dpkg-deb`. `make rpm` builds the RPM from the current Git commit with `rpmbuild`. Packages use system-provided GTK and iOS tooling and support both x86-64 and ARM64. The package workflow checks the four distro and CPU combinations when run on GitHub.
+- `make deb` builds the DEB with GNU `tar` and `ar`. `make rpm` builds the RPM from the current Git commit with `rpmbuild`. Packages use system-provided GTK and iOS tooling and support both x86-64 and ARM64. The package workflow checks the four distro and CPU combinations when run on GitHub.
 - `make translations` updates the gettext template. Add a language as `locale/<language>.po`, then rebuild and install. The app uses the system locale and defaults to English when a translation is unavailable.

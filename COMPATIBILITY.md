@@ -4,10 +4,12 @@ The supplied Windows v9.13.013 installer contains a 32-bit launcher and a 64-bit
 
 These static observations establish feature candidates. Windows runtime behavior and Linux v9.05 behavior still need comparison against an actual device.
 
+The file manager exports operations for directory listing, capacity, upload, download, and deletion. The media module exposes photo and ringtone operations and playlist management. The backup module has backup and restore, password management, and erase entry points. The toolbox module exposes screenshots and a device log lifecycle. These exports identify the scope to check on the reference builds.
+
 | Reference workflow | Docklane implementation | Verification |
 | --- | --- | --- |
 | USB detection, trust, pairing | Explicit per-device discovery and pairing | Fixture tests. Real iPhone pending. |
-| Device information | Name, model, hardware and iOS version from Lockdown | Fixture tests. Real iPhone pending. |
+| Device information | Identity, iOS version and available storage fields from Lockdown | Fixture tests. Real iPhone pending. |
 | Photo and media transfer | Read-only AFC export to the Linux computer | Fixture tests. Real iPhone pending. File import and on-device management pending. |
 | Local backup | MobileBackup2 with a new folder per backup | Fixture tests. Real iPhone pending. |
 | Apps and diagnostics | View installed apps and diagnostics returned by the device | Real iPhone pending. App management and verification report parity pending. |

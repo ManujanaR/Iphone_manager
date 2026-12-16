@@ -44,6 +44,7 @@ class Window(Gtk.ApplicationWindow):
         for label, handler in (
             (_("Pair"), device.pair),
             (_("Device information"), device.device_info),
+            (_("Storage information"), device.storage_info),
             (_("Installed apps"), device.list_apps),
             (_("Diagnostics"), device.diagnostics),
         ):

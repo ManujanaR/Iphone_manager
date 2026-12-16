@@ -19,7 +19,7 @@ jobs:
             dnf -y install git gettext make python3 rpm-build
           else
             apt-get update
-            apt-get install -y git gettext make python3 dpkg-dev
+            apt-get install -y binutils git gettext make python3
           fi
       - uses: actions/checkout@v4
       - name: Build and install

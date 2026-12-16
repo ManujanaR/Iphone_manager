@@ -104,6 +104,19 @@ def device_info(udid, cancel=None):
     )
 
 
+def storage_info(udid, cancel=None):
+    fields = {}
+    for key, label in (
+        ("TotalDiskCapacity", _("Device capacity")),
+        ("TotalDataCapacity", _("Data volume capacity")),
+        ("TotalDataAvailable", _("Available data space")),
+    ):
+        result = device_command("ideviceinfo", udid, "-q", "com.apple.disk_usage",
+                                "-k", key, cancel=cancel)
+        fields[label] = _("%.1f GiB") % (int(result) / 1024**3) if result.isdecimal() else _("Unavailable")
+    return "\n".join(f"{label}: {info}" for label, info in fields.items())
+
+
 def list_apps(udid, cancel=None):
     help_text = run_tool(["ideviceinstaller", "--help"], cancel=cancel)
     command = "-l" if "--list-apps" in help_text else "list"

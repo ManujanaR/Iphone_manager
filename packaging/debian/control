@@ -1,7 +1,7 @@
 Package: docklane
 Version: 0.1.0
 Architecture: all
-Maintainer: Docklane project
+Maintainer: Docklane project <maintainer@docklane.invalid>
 Section: utils
 Priority: optional
 Depends: python3, python3-gi, gir1.2-gtk-3.0, usbmuxd, libimobiledevice-utils, ifuse, fuse3, ideviceinstaller

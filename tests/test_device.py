@@ -42,6 +42,13 @@ class DeviceTests(unittest.TestCase):
         self.assertIn("Unavailable", result)
         self.assertNotIn("test-secret", result)
 
+    def test_storage_shows_unavailable_fields_without_inventing_values(self):
+        with patch.object(device, "run_tool", side_effect=["2147483648", "", "0"]):
+            report = device.storage_info(UDID)
+        self.assertIn("Device capacity: 2.0 GiB", report)
+        self.assertIn("Data volume capacity: Unavailable", report)
+        self.assertIn("Available data space: 0.0 GiB", report)
+
     def test_backup_requires_finished_manifest_before_publication(self):
         for snapshot in ("finished", "incomplete"):
             with self.subTest(snapshot=snapshot), tempfile.TemporaryDirectory() as folder:
