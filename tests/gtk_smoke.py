@@ -16,6 +16,7 @@ data = dashboard.Dashboard(
     "Fixture phone", [("Model number", "A2638")],
     [("Charge level", "42%"), ("Maximum capacity", "87%")],
     [("Device capacity", "256 GB")], 0.42, 0.8, [],
+    product_type="iPhone14,2",
 )
 report = VerificationReport([("Model number", "A2638", "A2638", "Unchanged")], [], "Test")
 selected = "00008110-000012345678901A"
@@ -31,8 +32,8 @@ with (
     assert window.cancel is None
     assert window.devices.get_active_id() == selected
     overview.assert_called_once()
-    assert len(window.overview_actions) == 2
-    assert window.pages.get_n_pages() == 4
+    assert len(window.overview_actions) >= 3
+    assert len(window.pages.get_children()) == 4
 
     def close_dialog():
         dialog, = [item for item in Gtk.Window.list_toplevels()

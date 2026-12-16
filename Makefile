@@ -11,6 +11,7 @@ install:
 	install -Dm755 packaging/docklane "$(DESTDIR)/usr/bin/docklane"
 	install -Dm644 packaging/io.docklane.Manager.desktop "$(DESTDIR)/usr/share/applications/io.docklane.Manager.desktop"
 	for file in docklane/*.py; do install -Dm644 "$$file" "$(DESTDIR)/usr/lib/docklane/$$file" || exit; done
+	install -Dm644 docklane/style.css "$(DESTDIR)/usr/lib/docklane/docklane/style.css"
 	@set -e; for file in $(TRANSLATIONS); do \
 		language=$$(basename "$$file" .po); \
 		directory="$(DESTDIR)/usr/share/locale/$$language/LC_MESSAGES"; \

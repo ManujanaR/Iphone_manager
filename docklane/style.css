@@ -1,0 +1,46 @@
+.dock-navigation {
+    border-radius: 10px;
+    border: 1px solid alpha(@theme_fg_color, 0.15);
+}
+
+.dock-navigation list {
+    background-color: @theme_base_color;
+    padding: 8px;
+}
+
+.dock-navigation row {
+    border-radius: 7px;
+    margin-bottom: 4px;
+    padding: 8px 10px;
+}
+
+.dock-navigation row:selected {
+    background-color: #176052;
+    color: #ffffff;
+}
+
+.device-title {
+    font-size: 23px;
+    font-weight: bold;
+}
+
+.device-photo {
+    background-image: linear-gradient(155deg, #24443d, #17282d);
+    border: 1px solid #3b5a53;
+    border-radius: 12px;
+    color: #eff9f5;
+    padding: 12px;
+}
+
+.device-photo image {
+    color: #b7ded0;
+}
+
+.device-photo .photo-caption {
+    color: #eff9f5;
+    font-weight: bold;
+}
+
+.device-photo button.link {
+    color: #c4e6db;
+}

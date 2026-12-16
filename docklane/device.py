@@ -9,6 +9,7 @@ import shutil
 import signal
 import stat
 import subprocess
+import tarfile
 import tempfile
 import time
 from xml.parsers.expat import ExpatError
@@ -130,6 +131,10 @@ def diagnostics(udid, cancel=None):
     return device_command("idevicediagnostics", udid, "diagnostics", "All", cancel=cancel)
 
 
+def running_processes(udid, cancel=None):
+    return device_command("idevicesyslog", udid, "pidlist", cancel=cancel)
+
+
 def publish_directory(parent, label, operation, cancel):
     parent = Path(parent).resolve(strict=True)
     staging = Path(tempfile.mkdtemp(prefix=f"{label}-", suffix=".partial", dir=parent))
@@ -177,6 +182,26 @@ def screenshot(udid, parent, cancel=None):
         raise DeviceError(_("The device did not produce a supported screenshot."))
 
     return publish_directory(parent, "screenshot", capture, cancel)
+
+
+def export_device_logs(udid, parent, cancel=None):
+    def collect(staging):
+        archive_path = staging / "device-logs.tar"
+        start_time = int(time.time()) - 300
+        device_command("idevicesyslog", udid, "--start-time", str(start_time),
+                       "--size-limit", "8388608", "archive", str(archive_path),
+                       cancel=cancel, timeout=90)
+        if not archive_path.is_file() or archive_path.stat().st_size > 32 * 1024 * 1024:
+            raise DeviceError(_("The device did not produce a supported log archive."))
+        try:
+            with tarfile.open(archive_path, mode="r:") as archive:
+                files = sum(member.isfile() and member.size > 0 for member in archive)
+        except tarfile.TarError as error:
+            raise DeviceError(_("The device returned an invalid log archive.")) from error
+        if not files:
+            raise DeviceError(_("The device did not return any log files."))
+
+    return publish_directory(parent, "device-logs", collect, cancel)
 
 
 def copy_media(source, destination, cancel):

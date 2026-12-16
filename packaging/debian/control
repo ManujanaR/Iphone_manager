@@ -4,7 +4,7 @@ Architecture: all
 Maintainer: Docklane project <maintainer@docklane.invalid>
 Section: utils
 Priority: optional
-Depends: python3, python3-gi, gir1.2-gtk-3.0, usbmuxd, libimobiledevice-utils, ifuse, fuse3, ideviceinstaller
+Depends: python3, python3-gi, python3-pil, gir1.2-gtk-3.0, usbmuxd, libimobiledevice-utils, ifuse, fuse3, ideviceinstaller
 Description: USB device manager for iPhone and iPad
  Docklane provides local backups, media export, and read-only diagnostics
  for USB-connected iPhones and iPads.

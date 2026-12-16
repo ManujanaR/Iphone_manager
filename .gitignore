@@ -14,5 +14,6 @@ dist/
 /media-*/
 /screenshot-*/
 /ringtone-*/
+/device-logs-*/
 *.parts-reference.json
 docklane-parts-reference*.json

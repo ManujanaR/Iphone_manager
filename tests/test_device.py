@@ -1,6 +1,8 @@
+import io
 from pathlib import Path
 import plistlib
 import sys
+import tarfile
 import tempfile
 import threading
 import unittest
@@ -59,6 +61,24 @@ class DeviceTests(unittest.TestCase):
                             device.screenshot(UDID, folder)
                         incomplete, = Path(folder).iterdir()
                         self.assertTrue(incomplete.name.endswith(".partial"))
+
+    def test_log_export_publishes_a_private_archive_without_extracting_it(self):
+        with tempfile.TemporaryDirectory() as folder:
+            def capture(*arguments, **options):
+                self.assertEqual(arguments[:3], ("idevicesyslog", UDID, "--start-time"))
+                self.assertTrue(arguments[3].isdigit())
+                self.assertEqual(arguments[4:7], ("--size-limit", "8388608", "archive"))
+                with tarfile.open(arguments[-1], mode="w") as archive:
+                    stream = io.BytesIO(b"fixture log")
+                    nested = tarfile.TarInfo("fixture.log")
+                    nested.size = len(stream.getbuffer())
+                    archive.addfile(nested, stream)
+
+            with patch.object(device, "device_command", side_effect=capture):
+                device.export_device_logs(UDID, folder)
+            output, = Path(folder).iterdir()
+            self.assertEqual(output.stat().st_mode & 0o777, 0o700)
+            self.assertEqual([item.name for item in output.iterdir()], ["device-logs.tar"])
 
     def test_device_info_limits_output_to_intended_fields(self):
         raw = plistlib.dumps({"DeviceName": "Test iPhone", "SerialNumber": "test-secret"})

@@ -15,6 +15,7 @@ class Dashboard:
     charge: float | None
     storage_used: float | None
     battery_notes: list[str]
+    product_type: str | None = None
 
 
 def overview(udid, cancel=None):
@@ -72,4 +73,5 @@ def overview(udid, cancel=None):
     return Dashboard(
         fields.get("DeviceName") or fields.get("ProductType") or _("iPhone or iPad"),
         identity, battery, storage, charge / 100 if charge is not None else None, used, notices,
+        fields.get("ProductType"),
     )

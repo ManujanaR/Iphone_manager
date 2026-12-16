@@ -7,15 +7,18 @@ import threading
 import gi
 
 gi.require_version("Gtk", "3.0")
-from gi.repository import Gio, GLib, Gtk
+gi.require_version("Gdk", "3.0")
+gi.require_version("GdkPixbuf", "2.0")
+from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk
+from PIL import Image
 
-from . import dashboard, device, firmware, media, parts
+from . import dashboard, device, firmware, media, parts, photos
 
 
 class Window(Gtk.ApplicationWindow):
     def __init__(self, application):
         super().__init__(application=application, title="Docklane")
-        self.set_default_size(920, 640)
+        self.set_default_size(1050, 700)
         self.connect("delete-event", self.on_close)
 
         header = Gtk.HeaderBar(title="Docklane", subtitle=_("iPhone and iPad"))
@@ -36,17 +39,22 @@ class Window(Gtk.ApplicationWindow):
         self.refresh.connect("clicked", self.refresh_devices)
         connection.pack_start(self.refresh, False, False, 0)
 
-        self.pages = Gtk.Notebook()
-        content.pack_start(self.pages, True, True, 0)
+        workspace = Gtk.Box(spacing=14)
+        content.pack_start(workspace, True, True, 0)
+        self.pages = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE)
+        navigation = Gtk.StackSidebar(stack=self.pages, width_request=152)
+        navigation.get_style_context().add_class("dock-navigation")
+        workspace.pack_start(navigation, False, False, 0)
+        workspace.pack_start(self.pages, True, True, 0)
         overview_scroll = Gtk.ScrolledWindow()
         self.overview = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, margin=14, spacing=12)
         overview_scroll.add(self.overview)
-        self.overview_page = self.pages.append_page(overview_scroll, Gtk.Label(label=_("Overview")))
+        self.pages.add_titled(overview_scroll, "overview", _("Overview"))
 
         tools = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, margin=14, spacing=14)
         tools_scroll = Gtk.ScrolledWindow()
         tools_scroll.add(tools)
-        self.pages.append_page(tools_scroll, Gtk.Label(label=_("Toolbox")))
+        self.pages.add_titled(tools_scroll, "toolbox", _("Toolbox"))
         self.actions = []
         self.overview_actions = []
         self.offline_actions = []
@@ -57,6 +65,7 @@ class Window(Gtk.ApplicationWindow):
             (_("Storage information"), device.storage_info),
             (_("Installed apps"), device.list_apps),
             (_("Diagnostics"), device.diagnostics),
+            (_("Running processes"), device.running_processes),
         ):
             button = Gtk.Button(label=label)
             button.connect("clicked", lambda _, fn=handler, title=label:
@@ -68,6 +77,7 @@ class Window(Gtk.ApplicationWindow):
             (_("Export media files"), device.export_media, (False,)),
             (_("Create local backup"), device.backup, ()),
             (_("Capture screenshot"), device.screenshot, ()),
+            (_("Export recent device logs"), device.export_device_logs, ()),
         ):
             button = Gtk.Button(label=label)
             button.connect("clicked", lambda _, fn=handler, args=options, title=label:
@@ -87,7 +97,7 @@ class Window(Gtk.ApplicationWindow):
             self.add_tool(report_tools, button)
 
         firmware_page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10, margin=14)
-        self.pages.append_page(firmware_page, Gtk.Label(label=_("Firmware")))
+        self.pages.add_titled(firmware_page, "firmware", _("Firmware"))
         firmware_page.pack_start(
             Gtk.Label(label=_("Inspect a local IPSW and check whether its manifest lists the connected device."),
                       xalign=0, wrap=True), False, False, 0,
@@ -103,7 +113,7 @@ class Window(Gtk.ApplicationWindow):
                                    left_margin=12, right_margin=12, top_margin=12)
         self.output.get_accessible().set_name(_("Operation details"))
         scroll.add(self.output)
-        self.activity_page = self.pages.append_page(scroll, Gtk.Label(label=_("Activity")))
+        self.pages.add_titled(scroll, "activity", _("Activity"))
         footer = Gtk.Box(spacing=8)
         content.pack_start(footer, False, False, 0)
         self.spinner = Gtk.Spinner()
@@ -149,7 +159,7 @@ class Window(Gtk.ApplicationWindow):
 
     def load_overview(self):
         selected = self.devices.get_active_id()
-        self.pages.set_current_page(self.overview_page)
+        self.pages.set_visible_child_name("overview")
         if selected is None:
             self.reset_overview(_("Select a connected USB device."))
             return
@@ -173,25 +183,111 @@ class Window(Gtk.ApplicationWindow):
 
     def present_overview(self, details):
         self.reset_overview()
+        hero = Gtk.Box(spacing=18)
+        self.overview.pack_start(hero, False, False, 0)
+        hero.pack_start(self.model_photo_card(details.product_type), False, False, 0)
+        summary = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        hero.pack_start(summary, True, True, 0)
         name = Gtk.Label(label=details.title, xalign=0, selectable=True, wrap=True)
-        name.get_style_context().add_class("title")
-        self.overview.pack_start(name, False, False, 0)
-        self.overview.pack_start(self.reading_card(_("Device"), details.device), False, False, 0)
-        self.overview.pack_start(self.reading_card(_("Battery"), details.battery[:4], details.charge),
-                                 False, False, 0)
-        self.overview.pack_start(self.reading_card(_("Storage"), details.storage, details.storage_used),
-                                 False, False, 0)
+        name.get_style_context().add_class("device-title")
+        summary.pack_start(name, False, False, 0)
+        summary.pack_start(self.reading_card(_("Device"), details.device), False, False, 0)
         controls = Gtk.Box(spacing=8)
-        self.overview.pack_start(controls, False, False, 0)
+        summary.pack_start(controls, False, False, 0)
         battery = Gtk.Button(label=_("Battery details"))
         battery.connect("clicked", lambda _button: self.show_battery_details(details))
         report = Gtk.Button(label=_("Verification report"))
+        report.get_style_context().add_class("suggested-action")
         report.connect("clicked", self.show_parts_report)
         for button in (battery, report):
             controls.pack_start(button, False, False, 0)
             self.overview_actions.append(button)
+        metrics = Gtk.FlowBox(homogeneous=True, selection_mode=Gtk.SelectionMode.NONE,
+                              min_children_per_line=1, max_children_per_line=2, column_spacing=12, row_spacing=8)
+        metrics.add(self.reading_card(_("Battery"), details.battery[:4], details.charge))
+        metrics.add(self.reading_card(_("Storage"), details.storage, details.storage_used))
+        self.overview.pack_start(metrics, False, False, 0)
         self.overview.show_all()
         self.status.set_text(_("Device overview ready."))
+
+    def model_photo_card(self, product_type):
+        card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, width_request=230, margin=2)
+        card.get_style_context().add_class("device-photo")
+        photo = Gtk.Image.new_from_icon_name("phone-symbolic", Gtk.IconSize.DIALOG)
+        photo.set_pixel_size(112)
+        photo.set_size_request(-1, 200)
+        photo.get_accessible().set_name(_("Device model photo"))
+        card.pack_start(photo, True, True, 0)
+        example = photos.MODEL_PHOTOS.get(product_type)
+        caption = Gtk.Label(label=example.model if example else (product_type or _("USB device")),
+                            wrap=True)
+        caption.get_style_context().add_class("photo-caption")
+        card.pack_start(caption, False, False, 0)
+        credit = Gtk.LinkButton(label=_("Photo credit"), uri="https://commons.wikimedia.org/")
+        credit.set_no_show_all(True)
+        card.pack_start(credit, False, False, 0)
+        download = None
+
+        def display_photo(result):
+            path, source = result
+            if path is None:
+                return
+            try:
+                with Image.open(path, formats=["PNG"]) as image:
+                    if max(image.size) > 500:
+                        raise ValueError
+                    image.thumbnail((210, 235))
+                    pixels = image.convert("RGB")
+                    preview = GdkPixbuf.Pixbuf.new_from_bytes(
+                        GLib.Bytes.new(pixels.tobytes()), GdkPixbuf.Colorspace.RGB, False,
+                        8, pixels.width, pixels.height, pixels.width * 3,
+                    )
+            except (OSError, ValueError, GLib.Error, Image.DecompressionBombError):
+                self.status.set_text(_("Could not display the saved model photo."))
+                return
+            photo.set_from_pixbuf(preview)
+            if download is not None:
+                download.hide()
+            if source:
+                credit.set_uri(source.source)
+                credit.set_label(_("%(author)s · %(license)s") %
+                                 {"author": source.author, "license": source.license})
+                credit.show()
+            else:
+                credit.hide()
+            self.status.set_text(_("Model photo ready."))
+
+        path, source = photos.cached_photo(product_type)
+        display_photo((path, source))
+        if example and path is None:
+            download = Gtk.Button(label=_("Load model photo"))
+            download.connect("clicked", lambda _button: self.start(
+                _("Loading model photo"), photos.download_model_photo, product_type,
+                on_success=display_photo,
+            ))
+            card.pack_start(download, False, False, 0)
+            self.overview_actions.append(download)
+        if product_type:
+            local = Gtk.Button(label=_("Choose local photo…"))
+            local.connect("clicked", lambda _button: self.choose_local_photo(product_type, display_photo))
+            card.pack_start(local, False, False, 0)
+            self.overview_actions.append(local)
+        return card
+
+    def choose_local_photo(self, product_type, on_success):
+        title = _("Choose local model photo")
+        dialog = Gtk.FileChooserDialog(title=title, transient_for=self, action=Gtk.FileChooserAction.OPEN)
+        dialog.add_button(_("_Cancel"), Gtk.ResponseType.CANCEL)
+        dialog.add_button(_("_Open"), Gtk.ResponseType.OK)
+        images = Gtk.FileFilter()
+        images.set_name(_("JPEG and PNG images"))
+        images.add_mime_type("image/jpeg")
+        images.add_mime_type("image/png")
+        dialog.add_filter(images)
+        path = dialog.get_filename() if dialog.run() == Gtk.ResponseType.OK else None
+        dialog.destroy()
+        if path:
+            self.start(title, photos.save_local_photo, product_type, path, on_success=on_success)
 
     def show_battery_details(self, details):
         dialog = Gtk.Dialog(title=_("Battery details"), transient_for=self, modal=True)
@@ -370,7 +466,7 @@ class Window(Gtk.ApplicationWindow):
         else:
             self.reset_overview(_("Select a connected USB device.") if devices else
                                 _("Unlock and connect your iPhone or iPad using a USB cable."))
-            self.pages.set_current_page(self.overview_page)
+            self.pages.set_visible_child_name("overview")
 
     def start(self, label, handler, *arguments, on_success=None):
         if self.cancel is not None:
@@ -381,7 +477,7 @@ class Window(Gtk.ApplicationWindow):
         self.status.set_text(label)
         self.output.get_buffer().set_text("")
         if on_success is None:
-            self.pages.set_current_page(self.activity_page)
+            self.pages.set_visible_child_name("activity")
         self.update_controls()
 
         def work():
@@ -401,7 +497,7 @@ class Window(Gtk.ApplicationWindow):
             if on_success == self.show_devices:
                 self.devices.remove_all()
             self.output.get_buffer().set_text(error)
-            self.pages.set_current_page(self.activity_page)
+            self.pages.set_visible_child_name("activity")
             self.status.set_text(_("Operation did not complete."))
         elif on_success:
             on_success(result)
@@ -434,8 +530,18 @@ def main():
         return 0
     app = Gtk.Application(application_id="io.docklane.Manager",
                           flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
-    app.connect("activate", lambda application:
-                (application.get_active_window() or Window(application)).present())
+    def activate(application):
+        window = application.get_active_window()
+        if window is None:
+            style = Gtk.CssProvider()
+            style.load_from_path(str(Path(__file__).with_name("style.css")))
+            Gtk.StyleContext.add_provider_for_screen(
+                Gdk.Screen.get_default(), style, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION,
+            )
+            window = Window(application)
+        window.present()
+
+    app.connect("activate", activate)
     return app.run([])
 
 

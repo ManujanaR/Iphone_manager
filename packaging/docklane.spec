@@ -8,7 +8,8 @@ BuildArch: noarch
 BuildRequires: make
 BuildRequires: gettext
 BuildRequires: python3
-Requires: python3-gobject, gtk3, usbmuxd, libimobiledevice-utils, ifuse, fuse3, ideviceinstaller
+BuildRequires: python3-pillow
+Requires: python3-gobject, python3-pillow, gtk3, usbmuxd, libimobiledevice-utils, ifuse, fuse3, ideviceinstaller
 
 %description
 Docklane provides local backups, media export, and read-only diagnostics

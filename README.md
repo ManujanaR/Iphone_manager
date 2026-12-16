@@ -14,20 +14,24 @@ cd Iphone_manager
 On Fedora 44:
 
 ```sh
-sudo dnf install python3-gobject gtk3 usbmuxd libimobiledevice-utils ifuse fuse3 ideviceinstaller
+sudo dnf install python3-gobject python3-pillow gtk3 usbmuxd libimobiledevice-utils ifuse fuse3 ideviceinstaller
 python3 -m docklane
 ```
 
 On Ubuntu 26.04 LTS:
 
 ```sh
-sudo apt install python3-gi gir1.2-gtk-3.0 usbmuxd libimobiledevice-utils ifuse fuse3 ideviceinstaller
+sudo apt install python3-gi python3-pil gir1.2-gtk-3.0 usbmuxd libimobiledevice-utils ifuse fuse3 ideviceinstaller
 python3 -m docklane
 ```
 
 Connect and unlock the device, select **Refresh**, then pair and accept the trust prompt on the device. Exports and backups each create a new private folder in your chosen destination. Incomplete operations keep a folder ending in `.partial`. Docklane uses the phone's existing backup encryption setting. Choose a destination outside the checkout for phone data.
 
-**Overview** shows the selected device, storage, battery charge, and battery details. **Toolbox** contains device actions, media export and local backups, verification, screenshot capture on devices that already expose the screenshot service, and local M4R ringtone creation with FFmpeg. **Firmware** can inspect a local IPSW and check its listed device models. Flashing and signing checks are pending.
+**Overview** shows the selected device, storage, battery charge, and battery details. **Load model photo** fetches a Wikimedia Commons photograph for supported device models and keeps the resized preview in the local cache. Only the public image URL is requested. **Choose local photo** lets you pick a JPEG or PNG for any recognized iPhone or iPad model.
+
+**Toolbox** contains device actions, media export and local backups, verification, process listing, recent device log export, screenshot capture on devices that already expose the screenshot service, and local M4R ringtone creation with FFmpeg. **Firmware** can inspect a local IPSW and check its listed device models. Flashing and signing checks are pending.
+
+Model photos are credited in the app. [iPhone X by Gregory Varnum, CC BY-SA 4.0](https://commons.wikimedia.org/wiki/File:Apple_iPhone_X_-_front_(8121).jpg) · [iPhone 12 by 茅野ふたば, CC BY-SA 4.0](https://commons.wikimedia.org/wiki/File:IPhone_12_Black_256g.jpg) · [iPhone 13 Pro by SimonWaldherr, CC BY-SA 4.0](https://commons.wikimedia.org/wiki/File:Apple_iPhone_13_Pro.jpg) · [iPhone 17 by Ahmad Ali Karim, CC0 1.0](https://commons.wikimedia.org/wiki/File:Mist_Blue_iPhone_17_(cropped).jpg)
 
 ## Device verification report
 
