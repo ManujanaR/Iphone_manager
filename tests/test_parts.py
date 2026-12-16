@@ -17,7 +17,7 @@ def mocked_readings(*responses):
         response if isinstance(response, Exception) else plistlib.dumps(response).decode()
         for response in responses
     ]
-    outputs.extend([plistlib.dumps({}).decode()] * 2)
+    outputs.extend([plistlib.dumps({}).decode()] * 4)
     with (
         patch.object(device, "device_command", side_effect=outputs) as command,
         patch.object(parts, "class_battery_serial", return_value=(None, {}, [])),
@@ -58,8 +58,8 @@ class PartsTests(unittest.TestCase):
                 {},
             ):
                 report = parts.report(UDID, reference)
-            self.assertIn(("Battery serial", "BATT12345", "BATT54321", "Differs from reference"), report.rows)
-            self.assertIn(("Display serial", "DISP12345", "DISP12345", "Matches reference"), report.rows)
+            self.assertIn(("Battery serial", "BATT12345", "BATT54321", "Changed"), report.rows)
+            self.assertIn(("Display serial", "DISP12345", "DISP12345", "Unchanged"), report.rows)
             self.assertIn(("Rear camera serial", "—", "Unavailable", "Unverifiable"), report.rows)
 
     def test_reject_reference_from_another_device_before_usb_reads(self):
@@ -104,9 +104,55 @@ class PartsTests(unittest.TestCase):
             {"TotalDiskCapacity": 256_000_000_000},
         ):
             report = parts.report(UDID)
-        self.assertIn(("Model identifier", "—", "iPhone14,2", "Read"), report.rows)
-        self.assertIn(("Storage capacity", "—", "256.0 GB", "Read"), report.rows)
+        self.assertIn(("Model identifier", "—", "iPhone14,2", "No reference"), report.rows)
+        self.assertIn(("Storage capacity", "—", "256.0 GB", "No reference"), report.rows)
         self.assertIn(("Battery serial", "—", "Unavailable", "Unverifiable"), report.rows)
+
+    def test_model_number_uses_targeted_query_when_missing_from_bulk_info(self):
+        with mocked_readings(
+            {}, {}, {}, {"ModelNumber": "MLVP3"}, {}, "A2638", {},
+        ) as command:
+            report = parts.report(UDID)
+        command.assert_any_call("ideviceinfo", UDID, "-x", "-k", "RegulatoryModelNumber", cancel=None)
+        self.assertIn(("Model number (A-number)", "—", "A2638", "No reference"), report.rows)
+        self.assertIn(("Sales model", "—", "MLVP3", "No reference"), report.rows)
+
+    def test_model_number_falls_back_to_registry_and_keeps_camera_sources_separate(self):
+        with mocked_readings(
+            {}, {"regulatory-model-number": b"A2638\0"}, {}, {"ModelNumber": "MLVP3"}, {},
+            "unknown", {"MobileGestalt": {"FrontFacingCameraModuleSerialNumber": "FRONT12345"}},
+        ):
+            report = parts.report(UDID)
+        self.assertIn(("Model number (A-number)", "—", "A2638", "No reference"), report.rows)
+        self.assertIn(("Front camera serial", "—", "Unavailable", "Unverifiable"), report.rows)
+        self.assertIn(("Front camera serial (iOS-reported)", "—", "FRONT12345", "No reference"), report.rows)
+
+    def test_reference_compares_device_identifiers_without_saving_mutable_values(self):
+        with tempfile.TemporaryDirectory() as folder:
+            reference = Path(folder) / "phone.parts-reference.json"
+            with mocked_readings(
+                {}, {}, {}, {"SerialNumber": "DEVICE111", "RegulatoryModelNumber": "A2638",
+                             "MLBSerialNumber": "BOARD333", "DeviceName": "Old name"}, {}, {},
+            ):
+                parts.save_reference(UDID, reference)
+            self.assertNotIn("Old name", reference.read_text())
+            with mocked_readings(
+                {}, {}, {}, {"SerialNumber": "DEVICE222", "RegulatoryModelNumber": "A2638",
+                             "MLBSerialNumber": "BOARD333", "DeviceName": "New name"}, {}, {},
+            ):
+                report = parts.report(UDID, reference)
+            self.assertIn(("Device serial", "DEVICE111", "DEVICE222", "Changed"), report.rows)
+            self.assertIn(("Model number (A-number)", "A2638", "A2638", "Unchanged"), report.rows)
+            self.assertIn(("Logic board serial", "BOARD333", "BOARD333", "Unchanged"), report.rows)
+            self.assertIn(("Device name", "—", "New name", "Read"), report.rows)
+
+    def test_legacy_reference_still_compares_battery(self):
+        with tempfile.TemporaryDirectory() as folder:
+            reference = Path(folder) / "phone.parts-reference.json"
+            reference.write_text(f'{{"version": 1, "device_id": "{UDID}", "parts": {{"battery": "BATT12345"}}}}')
+            with mocked_readings({"BatterySerialNumber": "BATT12345"}, {}, {}):
+                report = parts.report(UDID, reference)
+        self.assertIn(("Battery serial", "BATT12345", "BATT12345", "Unchanged"), report.rows)
 
     def test_report_keeps_battery_statistics_when_the_serial_is_unavailable(self):
         with mocked_readings(

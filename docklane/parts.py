@@ -55,6 +55,11 @@ def serial_value(value):
     return None
 
 
+def model_number(value):
+    code = serial_value(value)
+    return code if code and re.fullmatch(r"A[0-9]{4}", code) else None
+
+
 def registry_properties(node):
     stack = [node]
     while stack:
@@ -127,6 +132,7 @@ def read_parts(udid, cancel):
     metrics = {}
     notices = []
     battery_notices = []
+    registry_model = None
     for arguments, components in part_queries():
         query_notices = battery_notices if arguments[0] == "ioregentry" else notices
         labels = ", ".join(label for _part, label, _keys in components)
@@ -145,6 +151,11 @@ def read_parts(udid, cancel):
             continue
         if arguments[0] == "ioregentry":
             metrics = battery_metrics(properties)
+        elif arguments[1] == "IODeviceTree":
+            models = {model_number(entry.get("regulatory-model-number")) for entry in properties}
+            models.discard(None)
+            if len(models) == 1:
+                registry_model = models.pop()
         for part, label, keys in components:
             serial, conflict = component_serial(properties, keys)
             if serial:
@@ -164,72 +175,131 @@ def read_parts(udid, cancel):
             if errors:
                 notices.append(_("Battery class lookup: %s") % " ".join(errors))
     device.check_cancelled(cancel)
-    return readings, metrics, notices
+    return readings, metrics, notices, registry_model
 
 
 def load_reference(path, udid):
     try:
         with Path(path).open(encoding="utf-8") as source:
             reference = json.loads(source.read(16385))
-        if (not isinstance(reference, dict) or reference.get("version") != 1
-                or not isinstance(reference.get("parts"), dict)):
+        if (not isinstance(reference, dict) or reference.get("version") not in (1, 2)
+                or not isinstance(reference.get("parts"), dict)
+                or not isinstance(reference.get("device", {}), dict)):
             raise ValueError
     except (OSError, ValueError, RecursionError) as error:
         raise device.DeviceError(_("Could not read the Docklane parts reference.")) from error
     if reference.get("device_id") != udid:
         raise device.DeviceError(_("This reference belongs to a different iPhone."))
-    return reference["parts"]
+    return reference["parts"], reference.get("device", {})
 
 
-def reported_device_fields(udid, cancel):
-    values = {}
-    for arguments in (("-x",), ("-x", "-q", "com.apple.disk_usage")):
-        try:
-            data = device.device_command("ideviceinfo", udid, *arguments, cancel=cancel)
-            fields = plistlib.loads(data.encode())
-        except device.Cancelled:
-            raise
-        except (device.DeviceError, ValueError, plistlib.InvalidFileException, ExpatError):
+def read_payload(tool, udid, *args, cancel):
+    try:
+        data = device.device_command(tool, udid, *args, cancel=cancel)
+        return plistlib.loads(data.encode())
+    except device.Cancelled:
+        raise
+    except (device.DeviceError, ValueError, plistlib.InvalidFileException, ExpatError):
+        return None
+
+
+def device_fields():
+    return (
+        ("DeviceName", _("Device name"), False), ("ProductType", _("Model identifier"), True),
+        ("HardwareModel", _("Hardware model"), True), ("RegulatoryModelNumber", _("Model number (A-number)"), True),
+        ("DeviceColor", _("Device color code"), True), ("DeviceEnclosureColor", _("Enclosure color code"), True),
+        ("ModelNumber", _("Sales model"), True), ("RegionInfo", _("Sales region"), True),
+        ("ProductVersion", _("iOS version"), False), ("BuildVersion", _("iOS build"), False),
+        ("ActivationState", _("Activation state"), False), ("SerialNumber", _("Device serial"), True),
+        ("MLBSerialNumber", _("Logic board serial"), True), ("WiFiAddress", _("Wi-Fi address"), True),
+        ("BluetoothAddress", _("Bluetooth address"), True), ("EthernetAddress", _("Ethernet address"), True),
+        ("TotalDiskCapacity", _("Storage capacity"), True),
+        ("BatterySerialNumber", _("Battery serial (iOS-reported)"), True),
+        ("FrontFacingCameraModuleSerialNumber", _("Front camera serial (iOS-reported)"), True),
+        ("RearFacingCameraModuleSerialNumber", _("Rear camera serial (iOS-reported)"), True),
+    )
+
+
+def field_value(key, value):
+    if key == "RegulatoryModelNumber":
+        return model_number(value)
+    if key == "TotalDiskCapacity":
+        return value if type(value) is int and 0 < value < 10**16 else None
+    if key.endswith("SerialNumber"):
+        return serial_value(value)
+    if isinstance(value, str):
+        value = value.strip()
+        if key.endswith("Address"):
+            return value.upper().replace("-", ":") or None
+        return value or None
+    return None
+
+
+def reported_device_fields(udid, registry_model, cancel):
+    info = read_payload("ideviceinfo", udid, "-x", cancel=cancel)
+    values = info if isinstance(info, dict) else {}
+    disk = read_payload("ideviceinfo", udid, "-x", "-q", "com.apple.disk_usage", cancel=cancel)
+    if isinstance(disk, dict) and field_value("TotalDiskCapacity", disk.get("TotalDiskCapacity")) is not None:
+        values["TotalDiskCapacity"] = disk["TotalDiskCapacity"]
+    if not model_number(values.get("RegulatoryModelNumber")):
+        direct = read_payload("ideviceinfo", udid, "-x", "-k", "RegulatoryModelNumber", cancel=cancel)
+        values["RegulatoryModelNumber"] = model_number(direct) or registry_model
+
+    keys = (
+        "RegulatoryModelNumber", "regulatory-model-number", "MLBSerialNumber",
+        "BatterySerialNumber", "FrontFacingCameraModuleSerialNumber", "RearFacingCameraModuleSerialNumber",
+    )
+    payload = read_payload("idevicediagnostics", udid, "mobilegestalt", *keys, cancel=cancel)
+    properties = list(registry_properties(payload))
+    for key in keys:
+        field = "RegulatoryModelNumber" if key == "regulatory-model-number" else key
+        if field_value(field, values.get(field)) is not None:
             continue
-        if isinstance(fields, dict):
-            values.update(fields)
+        observed = {field_value(field, entry.get(key)) for entry in properties}
+        observed.discard(None)
+        if len(observed) == 1:
+            values[field] = observed.pop()
+    return {key: value for key, _label, _stable in device_fields()
+            if (value := field_value(key, values.get(key))) is not None}
 
-    readings = []
-    for key, label in (
-        ("DeviceName", _("Device name")), ("ProductType", _("Model identifier")),
-        ("HardwareModel", _("Hardware model")), ("RegulatoryModelNumber", _("Model number")),
-        ("DeviceColor", _("Device color code")),
-        ("DeviceEnclosureColor", _("Enclosure color code")), ("ModelNumber", _("Sales model")),
-        ("RegionInfo", _("Sales region")), ("ProductVersion", _("iOS version")),
-        ("BuildVersion", _("iOS build")), ("ActivationState", _("Activation state")),
-        ("SerialNumber", _("Device serial")), ("MLBSerialNumber", _("Logic board serial")),
-        ("WiFiAddress", _("Wi-Fi address")), ("BluetoothAddress", _("Bluetooth address")),
-        ("EthernetAddress", _("Ethernet address")),
-    ):
-        value = values.get(key)
-        readings.append((label, value if isinstance(value, str) and value else None))
-    capacity = values.get("TotalDiskCapacity")
-    size = _("%.1f GB") % (capacity / 10**9) if type(capacity) is int and capacity > 0 else None
-    return [*readings, (_("Storage capacity"), size)]
+
+def verification_row(label, reading, previous, compare=True, capacity=False):
+    def display(value, missing):
+        if value is None:
+            return missing
+        if not capacity:
+            return value
+        if previous is not None and reading is not None and reading != previous:
+            return _("%.1f GB (%d bytes)") % (value / 10**9, value)
+        return _("%.1f GB") % (value / 10**9)
+
+    unavailable = _("Unavailable")
+    if not compare:
+        status = _("Read") if reading is not None else unavailable
+    elif reading is None:
+        status = _("Unverifiable")
+    elif previous is None:
+        status = _("No reference")
+    else:
+        status = _("Unchanged") if reading == previous else _("Changed")
+    return label, display(previous, "—"), display(reading, unavailable), status
 
 
 def report(udid, reference_path=None, cancel=None):
-    reference = load_reference(reference_path, udid) if reference_path else {}
-    readings, metrics, notices = read_parts(udid, cancel)
+    reference, saved_device = load_reference(reference_path, udid) if reference_path else ({}, {})
+    readings, metrics, notices, registry_model = read_parts(udid, cancel)
+    current_device = reported_device_fields(udid, registry_model, cancel)
     unavailable = _("Unavailable")
-    rows = [(label, "—", value or unavailable, _("Read") if value else unavailable)
-            for label, value in reported_device_fields(udid, cancel)]
+    rows = [
+        verification_row(label, current_device.get(key), field_value(key, saved_device.get(key)) if stable else None,
+                         compare=stable, capacity=key == "TotalDiskCapacity")
+        for key, label, stable in device_fields()
+    ]
     for _arguments, components in part_queries():
         for part, label, _keys in components:
             reading = readings.get(part)
             previous = serial_value(reference.get(part))
-            if reading and previous:
-                status = _("Matches reference") if reading == previous else _("Differs from reference")
-            elif reading:
-                status = _("No reference")
-            else:
-                status = _("Unverifiable")
-            rows.append((_("%s serial") % label, previous or "—", reading or unavailable, status))
+            rows.append(verification_row(_("%s serial") % label, reading, previous))
     for key, label, template in (
         ("CycleCount", _("Battery charge cycles"), "%d"),
         ("MaximumCapacityPercent", _("Battery maximum capacity"), "%d%%"),
@@ -241,9 +311,12 @@ def report(udid, reference_path=None, cancel=None):
                      _("Read") if value is not None else unavailable))
     notes = [
         _("Factory records are unavailable. A saved reference records an earlier reading from this iPhone."),
+        _("iOS-reported component serials come from device configuration. The hardware readings are listed separately."),
         _("On iPhone: Settings → General → About → Parts and Service History."),
         *notices,
     ]
+    if "RegulatoryModelNumber" not in current_device:
+        notes.append(_("For the A-number, open Settings → General → About and tap Model Number."))
     return VerificationReport(rows, notes, datetime.now().astimezone().strftime("%Y-%m-%d %H:%M %Z"))
 
 
@@ -284,13 +357,17 @@ tbody tr:nth-child(even) {{background: #f3f7f8}}
 
 
 def save_reference(udid, path, cancel=None):
-    readings, _metrics, notices = read_parts(udid, cancel)
-    if not readings:
+    readings, _metrics, notices, registry_model = read_parts(udid, cancel)
+    current = reported_device_fields(udid, registry_model, cancel)
+    saved_device = {key: current[key] for key, _label, stable in device_fields() if stable and key in current}
+    if not (readings or saved_device):
         raise device.DeviceError("\n".join([
-            _("No component serials were available to save."),
+            _("No device identifiers or component serials were available to save."),
             "",
             *notices,
         ]))
-    document = json.dumps({"version": 1, "device_id": udid, "parts": readings}, indent=2) + "\n"
+    document = json.dumps({
+        "version": 2, "device_id": udid, "device": saved_device, "parts": readings,
+    }, indent=2) + "\n"
     write_private_file(path, document)
-    return _("Saved parts reference to %s") % path
+    return _("Saved verification reference to %s") % path

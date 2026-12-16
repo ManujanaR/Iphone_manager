@@ -65,7 +65,7 @@ class Window(Gtk.ApplicationWindow):
             actions.add(button)
         for label, handler in (
             (_("Verification report"), self.show_parts_report),
-            (_("Save parts reference"), self.save_parts_reference),
+            (_("Save verification reference"), self.save_parts_reference),
         ):
             button = Gtk.Button(label=label)
             button.connect("clicked", handler)
@@ -124,7 +124,7 @@ class Window(Gtk.ApplicationWindow):
 
     def compare_parts_reference(self):
         selected = self.devices.get_active_id()
-        dialog = Gtk.FileChooserDialog(title=_("Choose a saved parts reference to compare"),
+        dialog = Gtk.FileChooserDialog(title=_("Choose a saved verification reference"),
                                        transient_for=self, action=Gtk.FileChooserAction.OPEN)
         dialog.add_button(_("_Cancel"), Gtk.ResponseType.CANCEL)
         dialog.add_button(_("Compare with reference"), Gtk.ResponseType.OK)
@@ -187,7 +187,7 @@ class Window(Gtk.ApplicationWindow):
 
     def save_parts_reference(self, _button):
         selected = self.devices.get_active_id()
-        title = _("Save parts reference")
+        title = _("Save verification reference")
         dialog = Gtk.FileChooserDialog(title=title, transient_for=self,
                                        action=Gtk.FileChooserAction.SAVE)
         dialog.set_current_name("docklane-parts-reference.json")

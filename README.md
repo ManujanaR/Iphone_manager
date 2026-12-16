@@ -31,7 +31,9 @@ Connect and unlock the device, select **Refresh**, then pair and accept the trus
 
 Choose **Verification report** to view device details, component serials, and battery statistics in a table. Use **Save HTML report** to open or print a copy in a browser. The report can include device and component serials and network addresses.
 
-To compare serials over time, use **Save parts reference** on the main window, then choose that JSON file with **Compare reference** in the verification report on the same iPhone. The JSON stores component serials and the device identifier.
+To compare model information, device identifiers, and part serials over time, use **Save verification reference** on the main window. In the verification report, use **Compare reference** and select the JSON for the same iPhone. The report marks readings with a saved value as **Changed** or **Unchanged**. Older JSON files still compare the component serials they contain.
+
+The report reads the device's regulatory A-number separately from its sales model. If the A-number is unavailable over USB, find it on the iPhone under **Settings → General → About** by tapping **Model Number**. [Apple Support](https://support.apple.com/en-us/106343)
 
 The reference records the hardware at the time you save it. It cannot establish what shipped from the factory or detect changes made before the saved reading. On supported iPhones, check **Settings → General → About → Parts and Service History** for Apple's repair records. [Apple Support](https://support.apple.com/en-us/102658)
 
