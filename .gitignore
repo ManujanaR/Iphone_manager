@@ -1,0 +1,11 @@
+__pycache__/
+build/
+dist/
+*.rpm
+*.deb
+*.exe
+*.dll
+*.ipa
+*.ipsw
+*.pcap*
+*.mo

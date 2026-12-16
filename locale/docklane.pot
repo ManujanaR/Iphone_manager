@@ -1,0 +1,212 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the Docklane package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: Docklane\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-17 03:19+0800\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: docklane/__main__.py:21
+msgid "iPhone and iPad"
+msgstr ""
+
+#: docklane/__main__.py:29
+msgid "_USB device"
+msgstr ""
+
+#: docklane/__main__.py:35
+msgid "_Refresh"
+msgstr ""
+
+#: docklane/__main__.py:45
+msgid "Pair"
+msgstr ""
+
+#: docklane/__main__.py:46
+msgid "Device information"
+msgstr ""
+
+#: docklane/__main__.py:47
+msgid "Installed apps"
+msgstr ""
+
+#: docklane/__main__.py:48
+msgid "Diagnostics"
+msgstr ""
+
+#: docklane/__main__.py:56
+msgid "Export photos"
+msgstr ""
+
+#: docklane/__main__.py:57
+msgid "Export media files"
+msgstr ""
+
+#: docklane/__main__.py:58
+msgid "Create local backup"
+msgstr ""
+
+#: docklane/__main__.py:70
+msgid "Operation details"
+msgstr ""
+
+#: docklane/__main__.py:79
+msgid "Cancel"
+msgstr ""
+
+#: docklane/__main__.py:100
+msgid "_Cancel"
+msgstr ""
+
+#: docklane/__main__.py:101
+msgid "_Select folder"
+msgstr ""
+
+#: docklane/__main__.py:108
+msgid "Looking for USB devices"
+msgstr ""
+
+#: docklane/__main__.py:115
+#, python-format
+msgid "Device ending in %s"
+msgstr ""
+
+#: docklane/__main__.py:122
+msgid "Unlock and connect your iPhone or iPad using a USB cable."
+msgstr ""
+
+#: docklane/__main__.py:123
+msgid "Select a device and an action."
+msgstr ""
+
+#: docklane/__main__.py:125
+#, python-format
+msgid "USB devices found: %d"
+msgstr ""
+
+#: docklane/__main__.py:154
+msgid "Operation did not complete."
+msgstr ""
+
+#: docklane/__main__.py:159
+msgid "Completed."
+msgstr ""
+
+#: docklane/__main__.py:167
+msgid "Cancelling…"
+msgstr ""
+
+#: docklane/__main__.py:172
+msgid "Wait for the operation to finish, or choose Cancel."
+msgstr ""
+
+#: docklane/__main__.py:180
+msgid "Check GTK availability"
+msgstr ""
+
+#: docklane/device.py:27
+msgid "Operation cancelled."
+msgstr ""
+
+#: docklane/device.py:39
+#, python-format
+msgid "Required tool is missing: %s"
+msgstr ""
+
+#: docklane/device.py:58
+#, python-format
+msgid "%s timed out."
+msgstr ""
+
+#: docklane/device.py:62
+#, python-format
+msgid "%s failed."
+msgstr ""
+
+#: docklane/device.py:79 docklane/device.py:172
+msgid "Select a connected USB device."
+msgstr ""
+
+#: docklane/device.py:86
+msgid "Device paired. Keep the device unlocked for the next operation."
+msgstr ""
+
+#: docklane/device.py:94 docklane/device.py:96
+msgid "Could not read device information."
+msgstr ""
+
+#: docklane/device.py:98
+msgid "Name"
+msgstr ""
+
+#: docklane/device.py:98
+msgid "Model identifier"
+msgstr ""
+
+#: docklane/device.py:99
+msgid "iOS version"
+msgstr ""
+
+#: docklane/device.py:99
+msgid "Build"
+msgstr ""
+
+#: docklane/device.py:100
+msgid "Hardware model"
+msgstr ""
+
+#: docklane/device.py:100
+msgid "Device class"
+msgstr ""
+
+#: docklane/device.py:103
+msgid "Unavailable"
+msgstr ""
+
+#: docklane/device.py:125
+msgid "An output folder with the same name already exists."
+msgstr ""
+
+#: docklane/device.py:129
+#, python-format
+msgid ""
+"%(error)s\n"
+"Incomplete output: %(path)s"
+msgstr ""
+
+#: docklane/device.py:131
+#, python-format
+msgid "Saved to %s"
+msgstr ""
+
+#: docklane/device.py:144
+msgid "The backup tool did not produce a finished snapshot."
+msgstr ""
+
+#: docklane/device.py:175
+msgid "Install the FUSE unmount tool to export media."
+msgstr ""
+
+#: docklane/device.py:185
+msgid "The device media folder could not be mounted."
+msgstr ""
+
+#: docklane/device.py:188
+msgid "The device did not expose a photo folder."
+msgstr ""
+
+#: docklane/device.py:196
+#, python-format
+msgid "Could not release %(path)s: %(error)s"
+msgstr ""

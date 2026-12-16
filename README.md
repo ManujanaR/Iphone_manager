@@ -1,0 +1,27 @@
+# Docklane
+
+Docklane is an independent Linux desktop manager for USB-connected iPhones and iPads. It currently covers pairing, device information, installed app listing, read-only diagnostics, photo and media export, and local backups. See [reference evidence and compatibility](COMPATIBILITY.md) for the verification status.
+
+## Run from the checkout
+
+On Fedora 44:
+
+```sh
+sudo dnf install python3-gobject gtk3 usbmuxd libimobiledevice-utils ifuse fuse3 ideviceinstaller
+python3 -m docklane
+```
+
+On Ubuntu 26.04 LTS:
+
+```sh
+sudo apt install python3-gi gir1.2-gtk-3.0 usbmuxd libimobiledevice-utils ifuse fuse3 ideviceinstaller
+python3 -m docklane
+```
+
+Connect and unlock the device, select **Refresh**, then pair and accept the trust prompt on the device. Exports and backups each create a new private folder in your chosen destination. Incomplete operations keep a folder ending in `.partial`. Docklane uses the phone's existing backup encryption setting. Keep output on storage you control.
+
+## Build and translate
+
+- `make test` runs the backend fixtures without a phone.
+- `make deb` builds the DEB with `dpkg-deb`. `make rpm` builds the RPM from the current Git commit with `rpmbuild`. Packages use system-provided GTK and iOS tooling and support both x86-64 and ARM64. The package workflow checks the four distro and CPU combinations when run on GitHub.
+- `make translations` updates the gettext template. Add a language as `locale/<language>.po`, then rebuild and install. The app uses the system locale and defaults to English when a translation is unavailable.

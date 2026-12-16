@@ -1,0 +1,192 @@
+import argparse
+from gettext import gettext as _
+import gettext
+from pathlib import Path
+import threading
+
+import gi
+
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gio, GLib, Gtk
+
+from . import device
+
+
+class Window(Gtk.ApplicationWindow):
+    def __init__(self, application):
+        super().__init__(application=application, title="Docklane")
+        self.set_default_size(760, 520)
+        self.connect("delete-event", self.on_close)
+
+        header = Gtk.HeaderBar(title="Docklane", subtitle=_("iPhone and iPad"))
+        header.set_show_close_button(True)
+        self.set_titlebar(header)
+
+        content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14, margin=18)
+        self.add(content)
+        connection = Gtk.Box(spacing=8)
+        content.pack_start(connection, False, False, 0)
+        device_label = Gtk.Label.new_with_mnemonic(_("_USB device"))
+        connection.pack_start(device_label, False, False, 0)
+        self.devices = Gtk.ComboBoxText(hexpand=True)
+        device_label.set_mnemonic_widget(self.devices)
+        self.devices.connect("changed", lambda *_: self.update_controls())
+        connection.pack_start(self.devices, True, True, 0)
+        self.refresh = Gtk.Button.new_with_mnemonic(_("_Refresh"))
+        self.refresh.connect("clicked", self.refresh_devices)
+        connection.pack_start(self.refresh, False, False, 0)
+
+        actions = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, column_spacing=8,
+                              row_spacing=8, min_children_per_line=2, max_children_per_line=4,
+                              homogeneous=True)
+        content.pack_start(actions, False, False, 0)
+        self.actions = []
+        for label, handler in (
+            (_("Pair"), device.pair),
+            (_("Device information"), device.device_info),
+            (_("Installed apps"), device.list_apps),
+            (_("Diagnostics"), device.diagnostics),
+        ):
+            button = Gtk.Button(label=label)
+            button.connect("clicked", lambda _, fn=handler, title=label:
+                           self.start(title, fn, self.devices.get_active_id()))
+            self.actions.append(button)
+            actions.add(button)
+        for label, handler, options in (
+            (_("Export photos"), device.export_media, (True,)),
+            (_("Export media files"), device.export_media, (False,)),
+            (_("Create local backup"), device.backup, ()),
+        ):
+            button = Gtk.Button(label=label)
+            button.connect("clicked", lambda _, fn=handler, args=options, title=label:
+                           self.choose_folder(title, fn, args))
+            self.actions.append(button)
+            actions.add(button)
+
+        scroll = Gtk.ScrolledWindow(shadow_type=Gtk.ShadowType.IN)
+        self.output = Gtk.TextView(editable=False, cursor_visible=False,
+                                   wrap_mode=Gtk.WrapMode.WORD_CHAR,
+                                   left_margin=12, right_margin=12, top_margin=12)
+        self.output.get_accessible().set_name(_("Operation details"))
+        scroll.add(self.output)
+        content.pack_start(scroll, True, True, 0)
+        footer = Gtk.Box(spacing=8)
+        content.pack_start(footer, False, False, 0)
+        self.spinner = Gtk.Spinner()
+        footer.pack_start(self.spinner, False, False, 0)
+        self.status = Gtk.Label(xalign=0, wrap=True, hexpand=True)
+        footer.pack_start(self.status, True, True, 0)
+        self.cancel_button = Gtk.Button(label=_("Cancel"))
+        self.cancel_button.connect("clicked", self.cancel_operation)
+        footer.pack_end(self.cancel_button, False, False, 0)
+
+        self.cancel = None
+        self.show_all()
+        self.refresh_devices()
+
+    def update_controls(self):
+        busy = self.cancel is not None
+        selected = self.devices.get_active_id() is not None
+        self.refresh.set_sensitive(not busy)
+        self.devices.set_sensitive(not busy)
+        self.cancel_button.set_sensitive(busy)
+        for button in self.actions:
+            button.set_sensitive(selected and not busy)
+
+    def choose_folder(self, label, handler, options):
+        selected = self.devices.get_active_id()
+        dialog = Gtk.FileChooserDialog(title=label, transient_for=self,
+                                       action=Gtk.FileChooserAction.SELECT_FOLDER)
+        dialog.add_button(_("_Cancel"), Gtk.ResponseType.CANCEL)
+        dialog.add_button(_("_Select folder"), Gtk.ResponseType.OK)
+        chosen = dialog.get_filename() if dialog.run() == Gtk.ResponseType.OK else None
+        dialog.destroy()
+        if chosen:
+            self.start(label, handler, selected, chosen, *options)
+
+    def refresh_devices(self, *_):
+        self.start(_("Looking for USB devices"), device.connected_devices,
+                   on_success=self.show_devices)
+
+    def show_devices(self, devices):
+        selected = self.devices.get_active_id()
+        self.devices.remove_all()
+        for udid in devices:
+            label = _("Device ending in %s") % udid[-8:]
+            self.devices.append(udid, label)
+        if len(devices) == 1:
+            self.devices.set_active(0)
+        elif selected in devices:
+            self.devices.set_active_id(selected)
+        self.output.get_buffer().set_text(
+            _("Unlock and connect your iPhone or iPad using a USB cable.")
+            if not devices else _("Select a device and an action.")
+        )
+        self.status.set_text(_("USB devices found: %d") % len(devices))
+
+    def start(self, label, handler, *arguments, on_success=None):
+        if self.cancel is not None:
+            return
+        cancel = threading.Event()
+        self.cancel = cancel
+        self.spinner.start()
+        self.status.set_text(label)
+        self.output.get_buffer().set_text("")
+        self.update_controls()
+
+        def work():
+            try:
+                result = handler(*arguments, cancel=cancel)
+            except (device.DeviceError, OSError) as error:
+                GLib.idle_add(self.finish, None, str(error), on_success)
+            else:
+                GLib.idle_add(self.finish, result, None, on_success)
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def finish(self, result, error, on_success):
+        self.cancel = None
+        self.spinner.stop()
+        if error is not None:
+            if on_success == self.show_devices:
+                self.devices.remove_all()
+            self.output.get_buffer().set_text(error)
+            self.status.set_text(_("Operation did not complete."))
+        elif on_success:
+            on_success(result)
+        else:
+            self.output.get_buffer().set_text(result)
+            self.status.set_text(_("Completed."))
+        self.update_controls()
+        return GLib.SOURCE_REMOVE
+
+    def cancel_operation(self, *_):
+        if self.cancel is not None:
+            self.cancel.set()
+            self.cancel_button.set_sensitive(False)
+            self.status.set_text(_("Cancelling…"))
+
+    def on_close(self, *_):
+        if self.cancel is None:
+            return False
+        self.status.set_text(_("Wait for the operation to finish, or choose Cancel."))
+        return True
+
+
+def main():
+    gettext.bindtextdomain("docklane", "/usr/share/locale")
+    gettext.textdomain("docklane")
+    parser = argparse.ArgumentParser(prog="docklane")
+    parser.add_argument("--check", action="store_true", help=_("Check GTK availability"))
+    if parser.parse_args().check:
+        print(f"GTK {Gtk.get_major_version()}.{Gtk.get_minor_version()}")
+        return 0
+    app = Gtk.Application(application_id="io.docklane.Manager",
+                          flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
+    app.connect("activate", lambda application:
+                (application.get_active_window() or Window(application)).present())
+    return app.run([])
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
