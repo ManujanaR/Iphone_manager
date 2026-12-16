@@ -108,6 +108,44 @@ def test_nested_component_uses_only_agreeing_values():
     assert verification.uniquely_reported(data, ("Serial",), "battery") is None
 
 
+def test_registry_fields_survive_a_failed_battery_diagnostic(monkeypatch):
+    class Missing(Exception):
+        pass
+
+    class Diagnostics(FakeClient):
+        async def info(self, group):
+            raise Missing(group)
+
+        async def ioregistry(self, *, plane=None, ioclass=None):
+            if ioclass:
+                raise Missing(ioclass)
+            if plane == "IODeviceTree":
+                return {"regulatory-model-number": b"A2638\0", "raw-panel-serial-number": "DISPLAY123"}
+            return {"FrontCameraModuleSerialNumString": "CAMERA123"}
+
+    async def get_value(*, domain=None, key=None):
+        if domain == "com.apple.mobile.battery":
+            return {"BatteryCurrentCapacity": 15}
+        return {}
+
+    @asynccontextmanager
+    async def connect(_identifier):
+        yield SimpleNamespace(get_value=get_value)
+
+    monkeypatch.setitem(sys.modules, "pymobiledevice3.exceptions", SimpleNamespace(
+        PyMobileDevice3Exception=Missing, GetProhibitedError=Missing, MissingValueError=Missing,
+    ))
+    monkeypatch.setitem(sys.modules, "pymobiledevice3.services.diagnostics",
+                        SimpleNamespace(DiagnosticsService=lambda _client: Diagnostics()))
+    monkeypatch.setattr(verification, "session", connect)
+    fields, sources, _ = asyncio.run(verification.collect(PHONE))
+    assert fields["RegulatoryModelNumber"] == "A2638"
+    assert fields["BatteryCurrentCapacity"] == 15
+    assert fields["display"] == "DISPLAY123"
+    assert fields["front_camera"] == "CAMERA123"
+    assert sources["front_camera"] == "IORegistry: IOService"
+
+
 def test_legacy_reference_and_private_atomic_json(tmp_path):
     old = tmp_path / "old.json"
     old.write_text(json.dumps({"version": 1, "device_id": PHONE, "parts": {"battery": "BATTERY123"}}))

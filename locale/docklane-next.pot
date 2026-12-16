@@ -1,0 +1,255 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the Docklane Next package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: Docklane Next\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-17 02:19+0530\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: frontend/__main__.py:41
+msgid "USB device"
+msgstr ""
+
+#: frontend/__main__.py:44
+msgid "Refresh"
+msgstr ""
+
+#: frontend/__main__.py:45
+msgid "Pair"
+msgstr ""
+
+#: frontend/__main__.py:46
+msgid "Cancel task"
+msgstr ""
+
+#: frontend/__main__.py:48 frontend/__main__.py:241
+msgid "Connect and unlock an iPhone or iPad."
+msgstr ""
+
+#: frontend/__main__.py:50 frontend/__main__.py:243 frontend/__main__.py:280
+msgid "Storage unavailable"
+msgstr ""
+
+#: frontend/__main__.py:51
+msgid "Data volume usage"
+msgstr ""
+
+#: frontend/__main__.py:61
+msgid "Info & Verification"
+msgstr ""
+
+#: frontend/__main__.py:62
+msgid "Read verification report"
+msgstr ""
+
+#: frontend/__main__.py:63
+msgid "Compare with saved reference"
+msgstr ""
+
+#: frontend/__main__.py:64
+msgid "Save verification reference"
+msgstr ""
+
+#: frontend/__main__.py:65
+msgid "Export report JSON"
+msgstr ""
+
+#: frontend/__main__.py:68
+msgid "Check"
+msgstr ""
+
+#: frontend/__main__.py:68
+msgid "Current reading"
+msgstr ""
+
+#: frontend/__main__.py:68
+msgid "Saved reference"
+msgstr ""
+
+#: frontend/__main__.py:68
+msgid "Result"
+msgstr ""
+
+#: frontend/__main__.py:68
+msgid "Source"
+msgstr ""
+
+#: frontend/__main__.py:75
+msgid "Apps"
+msgstr ""
+
+#: frontend/__main__.py:76
+msgid "List installed apps"
+msgstr ""
+
+#: frontend/__main__.py:79
+msgid "IPA installation and removal await validation on a separate device."
+msgstr ""
+
+#: frontend/__main__.py:81
+msgid "Photos & Files"
+msgstr ""
+
+#: frontend/__main__.py:84
+msgid "Media folder"
+msgstr ""
+
+#: frontend/__main__.py:87
+msgid "Open folder"
+msgstr ""
+
+#: frontend/__main__.py:88
+msgid "Parent folder"
+msgstr ""
+
+#: frontend/__main__.py:89 frontend/__main__.py:340
+msgid "Export selected file"
+msgstr ""
+
+#: frontend/__main__.py:92
+msgid "Name"
+msgstr ""
+
+#: frontend/__main__.py:92
+msgid "Size or kind"
+msgstr ""
+
+#: frontend/__main__.py:97
+msgid "Backup & Flash"
+msgstr ""
+
+#: frontend/__main__.py:98
+msgid "Create local backup"
+msgstr ""
+
+#: frontend/__main__.py:99
+msgid "Inspect local IPSW"
+msgstr ""
+
+#: frontend/__main__.py:100
+msgid "Browse firmware catalog"
+msgstr ""
+
+#: frontend/__main__.py:102
+msgid "Firmware updates and restore await validation on a separate device."
+msgstr ""
+
+#: frontend/__main__.py:104
+msgid "Toolbox"
+msgstr ""
+
+#: frontend/__main__.py:105
+msgid "Stream device log"
+msgstr ""
+
+#: frontend/__main__.py:106
+msgid "Capture screenshot"
+msgstr ""
+
+#: frontend/__main__.py:107
+msgid "Export crash reports"
+msgstr ""
+
+#: frontend/__main__.py:109
+msgid "Reboot and recovery await validation on a separate device."
+msgstr ""
+
+#: frontend/__main__.py:146
+msgid "Wait for the current task or cancel it."
+msgstr ""
+
+#: frontend/__main__.py:148
+msgid "Working…"
+msgstr ""
+
+#: frontend/__main__.py:167 frontend/__main__.py:172
+msgid "Cancelled."
+msgstr ""
+
+#: frontend/__main__.py:176
+msgid "Completed."
+msgstr ""
+
+#: frontend/__main__.py:184
+msgid "Cancelling…"
+msgstr ""
+
+#: frontend/__main__.py:194
+msgid "Cancel the active task or let it finish before closing."
+msgstr ""
+
+#: frontend/__main__.py:227
+#, python-format
+msgid "USB device …%s"
+msgstr ""
+
+#: frontend/__main__.py:240
+msgid "USB device selected. Read its verification report."
+msgstr ""
+
+#: frontend/__main__.py:250
+msgid "Select a connected USB device."
+msgstr ""
+
+#: frontend/__main__.py:287
+msgid "Yes"
+msgstr ""
+
+#: frontend/__main__.py:287
+msgid "No"
+msgstr ""
+
+#: frontend/__main__.py:291
+msgid "Select"
+msgstr ""
+
+#: frontend/__main__.py:291
+msgid "Cancel"
+msgstr ""
+
+#: frontend/__main__.py:299
+msgid "Open saved reference"
+msgstr ""
+
+#: frontend/__main__.py:305
+msgid "Read the verification report first."
+msgstr ""
+
+#: frontend/__main__.py:313
+msgid "Save reference"
+msgstr ""
+
+#: frontend/__main__.py:316
+msgid "Export verification JSON"
+msgstr ""
+
+#: frontend/__main__.py:326
+msgid "Folder"
+msgstr ""
+
+#: frontend/__main__.py:337
+msgid "Select a file to export."
+msgstr ""
+
+#: frontend/__main__.py:345
+msgid "Choose destination folder"
+msgstr ""
+
+#: frontend/__main__.py:350
+msgid "Open local IPSW"
+msgstr ""
+
+#: frontend/__main__.py:359
+msgid "Read the verification report to identify the device model."
+msgstr ""

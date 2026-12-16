@@ -13,6 +13,7 @@ IDENTITY = {
     "RegulatoryModelNumber": "Model number (A-number)", "ProductVersion": "iOS version",
     "BuildVersion": "iOS build", "HardwareModel": "Hardware model", "ModelNumber": "Sales model",
     "RegionInfo": "Sales region", "ActivationState": "Activation state",
+    "DeviceColor": "Device color code", "DeviceEnclosureColor": "Enclosure color code",
     "SerialNumber": "Device serial", "MLBSerialNumber": "Logic board serial",
     "UniqueChipID": "ECID", "UniqueDeviceID": "UDID", "WiFiAddress": "Wi-Fi address",
     "BluetoothAddress": "Bluetooth address",
@@ -114,22 +115,42 @@ async def collect(identifier):
         notices = []
         try:
             async with DiagnosticsService(client) as diagnostics:
-                gauge = await diagnostics.info("GasGauge")
+                async def optional_diagnostics(call):
+                    try:
+                        return await call
+                    except PyMobileDevice3Exception:
+                        return None
+
+                gauge = await optional_diagnostics(diagnostics.info("GasGauge"))
                 for key in BATTERY:
                     if fields[key] is None:
                         fields[key] = uniquely_reported(gauge, (key,), key)
                         if fields[key] is not None:
                             sources[key] = "GasGauge"
                 for battery_class in ("IOPMPowerSource", "AppleSmartBatteryPack"):
-                    try:
-                        info = await diagnostics.ioregistry(ioclass=battery_class)
-                    except PyMobileDevice3Exception:
-                        continue
+                    info = await optional_diagnostics(diagnostics.ioregistry(ioclass=battery_class))
                     serial = uniquely_reported(info, ("BatterySerialNumber", "Serial"), "battery")
                     if serial:
                         fields["battery"] = serial
                         sources["battery"] = f"IORegistry: {battery_class}"
                         break
+                for plane, component_keys in (
+                    ("IODeviceTree", {"display": ("raw-panel-serial-number",)}),
+                    ("IOService", {
+                        "front_camera": ("FrontCameraModuleSerialNumString",),
+                        "rear_camera": ("BackCameraModuleSerialNumString",),
+                    }),
+                ):
+                    registry = await optional_diagnostics(diagnostics.ioregistry(plane=plane))
+                    for component, keys in component_keys.items():
+                        value = uniquely_reported(registry, keys, component)
+                        if value is not None:
+                            fields[component], sources[component] = value, f"IORegistry: {plane}"
+                    if plane == "IODeviceTree" and fields["RegulatoryModelNumber"] is None:
+                        number = uniquely_reported(registry, ("regulatory-model-number",), "RegulatoryModelNumber")
+                        if number is not None:
+                            fields["RegulatoryModelNumber"] = number
+                            sources["RegulatoryModelNumber"] = "IORegistry: IODeviceTree"
         except PyMobileDevice3Exception:
             notices.append("The device did not provide diagnostics relay readings.")
     return fields, sources, notices

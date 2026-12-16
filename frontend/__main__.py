@@ -3,6 +3,8 @@
 import argparse
 import asyncio
 from concurrent.futures import CancelledError
+import gettext
+from gettext import gettext as _
 import json
 from pathlib import PurePosixPath
 from threading import Thread
@@ -36,17 +38,17 @@ class Window(Gtk.ApplicationWindow):
         controls = Gtk.Box(spacing=10)
         root.pack_start(controls, False, False, 0)
         self.selection = Gtk.ComboBoxText(hexpand=True)
-        self.selection.get_accessible().set_name("USB device")
+        self.selection.get_accessible().set_name(_("USB device"))
         self.selection.connect("changed", self.select_device)
         controls.pack_start(self.selection, True, True, 0)
         self.button(controls, "Refresh", self.refresh)
         self.button(controls, "Pair", lambda: self.device_job(transport.pair_device))
         self.button(controls, "Cancel task", self.cancel)
 
-        self.summary = Gtk.Label(label="Connect and unlock an iPhone or iPad.", xalign=0, wrap=True)
+        self.summary = Gtk.Label(label=_("Connect and unlock an iPhone or iPad."), xalign=0, wrap=True)
         root.pack_start(self.summary, False, False, 0)
-        self.storage = Gtk.ProgressBar(show_text=True, text="Storage unavailable")
-        self.storage.get_accessible().set_name("Data volume usage")
+        self.storage = Gtk.ProgressBar(show_text=True, text=_("Storage unavailable"))
+        self.storage.get_accessible().set_name(_("Data volume usage"))
         root.pack_start(self.storage, False, False, 0)
 
         workspace = Gtk.Box(spacing=12)
@@ -63,7 +65,7 @@ class Window(Gtk.ApplicationWindow):
         self.button(info, "Export report JSON", self.export_report)
         model = Gtk.ListStore(str, str, str, str, str)
         view = Gtk.TreeView(model=model)
-        for index, label in enumerate(("Check", "Current reading", "Saved reference", "Result", "Source")):
+        for index, label in enumerate((_("Check"), _("Current reading"), _("Saved reference"), _("Result"), _("Source"))):
             column = Gtk.TreeViewColumn(label, Gtk.CellRendererText(), text=index)
             column.set_resizable(True)
             view.append_column(column)
@@ -74,12 +76,12 @@ class Window(Gtk.ApplicationWindow):
         self.button(apps, "List installed apps", lambda: self.device_job(
             operations.apps, done=lambda records: self.render(self.app_output, records)))
         self.app_output = self.text_panel(apps)
-        self.render(self.app_output, "IPA installation and removal await validation on a separate device.")
+        self.render(self.app_output, _("IPA installation and removal await validation on a separate device."))
 
         media = self.page("files", "Photos & Files")
         self.directory = "/DCIM"
         self.location = Gtk.Entry(text=self.directory)
-        self.location.get_accessible().set_name("Media folder")
+        self.location.get_accessible().set_name(_("Media folder"))
         self.location.connect("activate", lambda _field: self.browse(self.location.get_text()))
         media.pack_start(self.location, False, False, 0)
         self.button(media, "Open folder", lambda: self.browse(self.location.get_text()))
@@ -87,7 +89,7 @@ class Window(Gtk.ApplicationWindow):
         self.button(media, "Export selected file", self.export_file)
         self.entries = Gtk.ListStore(str, str, bool, str)
         self.file_list = Gtk.TreeView(model=self.entries)
-        for index, label in ((0, "Name"), (3, "Size or kind")):
+        for index, label in ((0, _("Name")), (3, _("Size or kind"))):
             self.file_list.append_column(Gtk.TreeViewColumn(label, Gtk.CellRendererText(), text=index))
         self.file_list.connect("row-activated", self.open_row)
         media.pack_start(self.scroll(self.file_list), True, True, 0)
@@ -97,14 +99,14 @@ class Window(Gtk.ApplicationWindow):
         self.button(backup, "Inspect local IPSW", self.inspect_ipsw)
         self.button(backup, "Browse firmware catalog", self.browse_firmware)
         self.backup_output = self.text_panel(backup)
-        self.render(self.backup_output, "Firmware updates and restore await validation on a separate device.")
+        self.render(self.backup_output, _("Firmware updates and restore await validation on a separate device."))
 
         tools = self.page("tools", "Toolbox")
         self.button(tools, "Stream device log", self.stream)
         self.button(tools, "Capture screenshot", lambda: self.export_to_folder(operations.screenshot))
         self.button(tools, "Export crash reports", lambda: self.export_to_folder(operations.crash_reports))
         self.tools_output = self.text_panel(tools)
-        self.render(self.tools_output, "Reboot and recovery await validation on a separate device.")
+        self.render(self.tools_output, _("Reboot and recovery await validation on a separate device."))
 
         self.status = Gtk.Label(xalign=0, wrap=True, selectable=True)
         root.pack_start(self.status, False, False, 0)
@@ -114,12 +116,12 @@ class Window(Gtk.ApplicationWindow):
 
     def page(self, key, title):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=7, margin=8)
-        self.pages.add_titled(box, key, title)
+        self.pages.add_titled(box, key, _(title))
         return box
 
     @staticmethod
     def button(container, label, callback):
-        button = Gtk.Button(label=label, halign=Gtk.Align.START)
+        button = Gtk.Button(label=_(label), halign=Gtk.Align.START)
         button.connect("clicked", lambda _button: callback())
         container.pack_start(button, False, False, 0)
 
@@ -141,9 +143,9 @@ class Window(Gtk.ApplicationWindow):
     def submit(self, coroutine, done=None):
         if self.active is not None:
             coroutine.close()
-            self.status.set_text("Wait for the current task or cancel it.")
+            self.status.set_text(_("Wait for the current task or cancel it."))
             return
-        self.status.set_text("Working…")
+        self.status.set_text(_("Working…"))
         self.cancel_requested = False
 
         async def run():
@@ -162,16 +164,16 @@ class Window(Gtk.ApplicationWindow):
     def finish(self, future, done):
         self.active = None
         if future.cancelled():
-            self.status.set_text("Cancelled.")
+            self.status.set_text(_("Cancelled."))
             return GLib.SOURCE_REMOVE
         try:
             value = future.result()
         except CancelledError:
-            self.status.set_text("Cancelled.")
+            self.status.set_text(_("Cancelled."))
         except Exception as error:
             self.status.set_text(str(error) or type(error).__name__)
         else:
-            self.status.set_text(str(value) if isinstance(value, (str, PurePosixPath)) else "Completed.")
+            self.status.set_text(str(value) if isinstance(value, (str, PurePosixPath)) else _("Completed."))
             if done:
                 done(value)
         return GLib.SOURCE_REMOVE
@@ -179,7 +181,7 @@ class Window(Gtk.ApplicationWindow):
     def cancel(self):
         if self.active:
             self.cancel_requested = True
-            self.status.set_text("Cancelling…")
+            self.status.set_text(_("Cancelling…"))
 
             def interrupt():
                 if self.worker_task is not None:
@@ -189,7 +191,7 @@ class Window(Gtk.ApplicationWindow):
 
     def close_window(self, _window, _event):
         if self.active is not None:
-            self.status.set_text("Cancel the active task or let it finish before closing.")
+            self.status.set_text(_("Cancel the active task or let it finish before closing."))
             return True
 
         async def shutdown():
@@ -222,7 +224,7 @@ class Window(Gtk.ApplicationWindow):
             self.known_devices = devices
             self.selection.remove_all()
             for entry in devices:
-                self.selection.append(entry.identifier, f"USB device …{entry.identifier[-8:]}")
+                self.selection.append(entry.identifier, _("USB device …%s") % entry.identifier[-8:])
             if previous in {entry.identifier for entry in devices}:
                 self.selection.set_active_id(previous)
             elif len(devices) == 1:
@@ -235,17 +237,17 @@ class Window(Gtk.ApplicationWindow):
         self.entries.clear()
         self.directory = "/DCIM"
         self.location.set_text(self.directory)
-        self.summary.set_text("USB device selected. Read its verification report." if self.selection.get_active_id()
-                              else "Connect and unlock an iPhone or iPad.")
+        self.summary.set_text(_("USB device selected. Read its verification report.") if self.selection.get_active_id()
+                              else _("Connect and unlock an iPhone or iPad."))
         self.storage.set_fraction(0)
-        self.storage.set_text("Storage unavailable")
+        self.storage.set_text(_("Storage unavailable"))
         if self.selection.get_active_id() and self.active is None:
             self.device_job(verification.report, done=self.show_report)
 
     def device_job(self, action, *arguments, done=None):
         identifier = self.selection.get_active_id()
         if identifier is None:
-            self.status.set_text("Select a connected USB device.")
+            self.status.set_text(_("Select a connected USB device."))
             return
         def selected_done(value):
             if done and identifier == self.selection.get_active_id():
@@ -275,18 +277,18 @@ class Window(Gtk.ApplicationWindow):
             self.storage.set_text(f"{free / 10**9:.1f} GB free of {capacity / 10**9:.1f} GB")
         else:
             self.storage.set_fraction(0)
-            self.storage.set_text("Storage unavailable")
+            self.storage.set_text(_("Storage unavailable"))
 
     @staticmethod
     def display(value):
         if value is None:
             return "—"
         if type(value) is bool:
-            return "Yes" if value else "No"
+            return _("Yes") if value else _("No")
         return str(value)
 
     def choose(self, title, action, name=None):
-        dialog = Gtk.FileChooserNative.new(title, self, action, "Select", "Cancel")
+        dialog = Gtk.FileChooserNative.new(_(title), self, action, _("Select"), _("Cancel"))
         if name:
             dialog.set_current_name(name)
         result = dialog.get_filename() if dialog.run() == Gtk.ResponseType.ACCEPT else None
@@ -300,7 +302,7 @@ class Window(Gtk.ApplicationWindow):
 
     def save_document(self, title, handler, filename):
         if self.last_report is None:
-            self.status.set_text("Read the verification report first.")
+            self.status.set_text(_("Read the verification report first."))
             return
         report = self.last_report
         path = self.choose(title, Gtk.FileChooserAction.SAVE, filename)
@@ -321,7 +323,7 @@ class Window(Gtk.ApplicationWindow):
             for item in entries:
                 self.entries.append([
                     item["name"], item["path"], item["directory"],
-                    "Folder" if item["directory"] else self.display(item["size"]),
+                    _("Folder") if item["directory"] else self.display(item["size"]),
                 ])
         self.device_job(files.browse, path, done=on_result)
 
@@ -332,7 +334,7 @@ class Window(Gtk.ApplicationWindow):
     def export_file(self):
         model, iterator = self.file_list.get_selection().get_selected()
         if iterator is None or model[iterator][2]:
-            self.status.set_text("Select a file to export.")
+            self.status.set_text(_("Select a file to export."))
             return
         name, source = model[iterator][0:2]
         path = self.choose("Export selected file", Gtk.FileChooserAction.SAVE, name)
@@ -354,7 +356,7 @@ class Window(Gtk.ApplicationWindow):
         fields = self.last_report["rows"] if self.last_report else []
         model = next((row["value"] for row in fields if row["key"] == "ProductType"), None)
         if model is None:
-            self.status.set_text("Read the verification report to identify the device model.")
+            self.status.set_text(_("Read the verification report to identify the device model."))
             return
         self.submit(firmware.catalog(model), lambda result: self.render(self.backup_output, result))
 
@@ -375,6 +377,8 @@ class Window(Gtk.ApplicationWindow):
 
 
 def main():
+    gettext.bindtextdomain("docklane-next", "/usr/share/locale")
+    gettext.textdomain("docklane-next")
     parser = argparse.ArgumentParser(prog="docklane-next")
     parser.add_argument("--check", action="store_true", help="Check the installed GTK version")
     if parser.parse_args().check:
