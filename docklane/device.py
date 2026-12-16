@@ -126,7 +126,8 @@ def list_apps(udid, cancel=None):
 
 
 def diagnostics(udid, cancel=None):
-    return device_command("idevicediagnostics", udid, "diagnostics", cancel=cancel)
+    # libimobiledevice 1.4.0 can crash when the diagnostics type is omitted.
+    return device_command("idevicediagnostics", udid, "diagnostics", "All", cancel=cancel)
 
 
 def publish_directory(parent, label, operation, cancel):

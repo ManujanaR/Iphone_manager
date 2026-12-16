@@ -57,6 +57,14 @@ class DeviceTests(unittest.TestCase):
         self.assertIn("Data volume capacity: Unavailable", report)
         self.assertIn("Available data space: 0.0 GiB", report)
 
+    def test_diagnostics_requests_an_explicit_type(self):
+        with patch.object(device, "run_tool", return_value="report") as run:
+            self.assertEqual(device.diagnostics(UDID), "report")
+        run.assert_called_once_with(
+            ["idevicediagnostics", "-u", UDID, "diagnostics", "All"],
+            cancel=None, timeout=45,
+        )
+
     def test_backup_requires_finished_manifest_before_publication(self):
         for snapshot in ("finished", "incomplete"):
             with self.subTest(snapshot=snapshot), tempfile.TemporaryDirectory() as folder:
