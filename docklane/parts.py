@@ -125,7 +125,7 @@ def class_battery_serial(udid, cancel):
     return None, metrics, list(dict.fromkeys(notices))
 
 
-def read_parts(udid, cancel):
+def read_parts(udid, cancel, *, battery_only=False):
     if not device.valid_udid(udid):
         raise device.DeviceError(_("Select a connected USB device."))
     readings = {}
@@ -133,7 +133,8 @@ def read_parts(udid, cancel):
     notices = []
     battery_notices = []
     registry_model = None
-    for arguments, components in part_queries():
+    queries = part_queries()
+    for arguments, components in queries[:1] if battery_only else queries:
         query_notices = battery_notices if arguments[0] == "ioregentry" else notices
         labels = ", ".join(label for _part, label, _keys in components)
         try:
@@ -214,6 +215,8 @@ def device_fields():
         ("MLBSerialNumber", _("Logic board serial"), True), ("WiFiAddress", _("Wi-Fi address"), True),
         ("BluetoothAddress", _("Bluetooth address"), True), ("EthernetAddress", _("Ethernet address"), True),
         ("TotalDiskCapacity", _("Storage capacity"), True),
+        ("TotalDataCapacity", _("Data volume capacity"), False),
+        ("TotalDataAvailable", _("Available data space"), False),
         ("BatterySerialNumber", _("Battery serial (iOS-reported)"), True),
         ("FrontFacingCameraModuleSerialNumber", _("Front camera serial (iOS-reported)"), True),
         ("RearFacingCameraModuleSerialNumber", _("Rear camera serial (iOS-reported)"), True),
@@ -223,8 +226,9 @@ def device_fields():
 def field_value(key, value):
     if key == "RegulatoryModelNumber":
         return model_number(value)
-    if key == "TotalDiskCapacity":
-        return value if type(value) is int and 0 < value < 10**16 else None
+    if key in {"TotalDiskCapacity", "TotalDataCapacity", "TotalDataAvailable"}:
+        minimum = 0 if key == "TotalDataAvailable" else 1
+        return value if type(value) is int and minimum <= value < 10**16 else None
     if key.endswith("SerialNumber"):
         return serial_value(value)
     if isinstance(value, str):
@@ -239,8 +243,10 @@ def reported_device_fields(udid, registry_model, cancel):
     info = read_payload("ideviceinfo", udid, "-x", cancel=cancel)
     values = info if isinstance(info, dict) else {}
     disk = read_payload("ideviceinfo", udid, "-x", "-q", "com.apple.disk_usage", cancel=cancel)
-    if isinstance(disk, dict) and field_value("TotalDiskCapacity", disk.get("TotalDiskCapacity")) is not None:
-        values["TotalDiskCapacity"] = disk["TotalDiskCapacity"]
+    if isinstance(disk, dict):
+        for key in ("TotalDiskCapacity", "TotalDataCapacity", "TotalDataAvailable"):
+            if field_value(key, disk.get(key)) is not None:
+                values[key] = disk[key]
     if not model_number(values.get("RegulatoryModelNumber")):
         direct = read_payload("ideviceinfo", udid, "-x", "-k", "RegulatoryModelNumber", cancel=cancel)
         values["RegulatoryModelNumber"] = model_number(direct) or registry_model
@@ -294,7 +300,7 @@ def report(udid, reference_path=None, cancel=None):
     unavailable = _("Unavailable")
     rows = [
         verification_row(label, current_device.get(key), field_value(key, saved_device.get(key)) if stable else None,
-                         compare=stable, capacity=key == "TotalDiskCapacity")
+                         compare=stable, capacity=key in {"TotalDiskCapacity", "TotalDataCapacity", "TotalDataAvailable"})
         for key, label, stable in device_fields()
     ]
     for _arguments, components in part_queries():

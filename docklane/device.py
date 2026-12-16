@@ -162,6 +162,23 @@ def backup(udid, parent, cancel=None):
     return publish_directory(parent, "backup", create_backup, cancel)
 
 
+def screenshot(udid, parent, cancel=None):
+    def capture(staging):
+        device_command("idevicescreenshot", udid, str(staging / "screenshot"), cancel=cancel)
+        for name, signature in (
+            ("screenshot.png", b"\x89PNG\r\n\x1a\n"),
+            ("screenshot.tiff", b"MM\0*"),
+        ):
+            image = staging / name
+            if image.is_file():
+                with image.open("rb") as stream:
+                    if stream.read(len(signature)) == signature and stream.read(1):
+                        return
+        raise DeviceError(_("The device did not produce a supported screenshot."))
+
+    return publish_directory(parent, "screenshot", capture, cancel)
+
+
 def copy_media(source, destination, cancel):
     def propagate_error(error):
         raise error

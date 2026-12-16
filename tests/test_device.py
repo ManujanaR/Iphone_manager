@@ -42,6 +42,24 @@ class DeviceTests(unittest.TestCase):
                         action(None)
             run.assert_not_called()
 
+    def test_screenshot_requires_image_data_before_publication(self):
+        for contents in (b"\x89PNG\r\n\x1a\nfixture", b"invalid"):
+            with self.subTest(contents=contents), tempfile.TemporaryDirectory() as folder:
+                def capture(_tool, udid, target, **kwargs):
+                    self.assertEqual(udid, UDID)
+                    Path(target + ".png").write_bytes(contents)
+
+                with patch.object(device, "device_command", side_effect=capture):
+                    if contents.startswith(b"\x89PNG"):
+                        device.screenshot(UDID, folder)
+                        image, = Path(folder).glob("screenshot-*/screenshot.png")
+                        self.assertFalse(image.parent.name.endswith(".partial"))
+                    else:
+                        with self.assertRaisesRegex(device.DeviceError, "Incomplete output"):
+                            device.screenshot(UDID, folder)
+                        incomplete, = Path(folder).iterdir()
+                        self.assertTrue(incomplete.name.endswith(".partial"))
+
     def test_device_info_limits_output_to_intended_fields(self):
         raw = plistlib.dumps({"DeviceName": "Test iPhone", "SerialNumber": "test-secret"})
         with patch.object(device, "run_tool", return_value=raw.decode()):

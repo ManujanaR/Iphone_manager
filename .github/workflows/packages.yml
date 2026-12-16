@@ -16,10 +16,10 @@ jobs:
         shell: bash
         run: |
           if command -v dnf >/dev/null; then
-            dnf -y install git gettext make python3 rpm-build
+            dnf -y install git gettext make python3 rpm-build xorg-x11-server-Xvfb xorg-x11-xauth
           else
             apt-get update
-            apt-get install -y binutils git gettext make python3
+            apt-get install -y binutils git gettext make python3 xvfb xauth
           fi
       - uses: actions/checkout@v4
       - name: Build and install
@@ -34,6 +34,7 @@ jobs:
             apt-get install -y ./dist/*.deb
           fi
           docklane --check
+          xvfb-run -a env PYTHONPATH=/usr/lib/docklane /usr/bin/python3 tests/gtk_smoke.py
       - uses: actions/upload-artifact@v4
         with:
           name: docklane-${{ strategy.job-index }}

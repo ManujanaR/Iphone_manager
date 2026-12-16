@@ -27,6 +27,8 @@ python3 -m docklane
 
 Connect and unlock the device, select **Refresh**, then pair and accept the trust prompt on the device. Exports and backups each create a new private folder in your chosen destination. Incomplete operations keep a folder ending in `.partial`. Docklane uses the phone's existing backup encryption setting. Choose a destination outside the checkout for phone data.
 
+**Overview** shows the selected device, storage, battery charge, and battery details. **Toolbox** contains device actions, media export and local backups, verification, screenshot capture on devices that already expose the screenshot service, and local M4R ringtone creation with FFmpeg. **Firmware** can inspect a local IPSW and check its listed device models. Flashing and signing checks are pending.
+
 ## Device verification report
 
 Choose **Verification report** to view device details, component serials, and battery statistics in a table. Use **Save HTML report** to open or print a copy in a browser. The report can include device and component serials and network addresses.

@@ -11,12 +11,17 @@ The Windows verification flow references the vendor inspection page and a device
 | Reference workflow | Docklane implementation | Verification |
 | --- | --- | --- |
 | USB detection, trust, pairing | Explicit per-device discovery and pairing | Fixture tests. Real iPhone pending. |
-| Device information | Identity, iOS version and available storage fields from Lockdown | Fixture tests. Real iPhone pending. |
+| Device information and battery details | Dashboard with identity, iOS version, charge and storage, plus a dedicated display for battery capacity, cycles, and serial when exposed | Fixture tests. New dashboard hardware checks pending. |
 | Photo and media transfer | Read-only AFC export to the Linux computer | Fixture tests. Real iPhone pending. File import and on-device management pending. |
 | Local backup | MobileBackup2 with a new folder per backup | Fixture tests. Real iPhone pending. |
-| Apps and diagnostics | View installed apps and diagnostics returned by the device | App management parity pending. |
+| Apps and diagnostics | View installed apps and diagnostics returned by the device | Signed app install, update and removal require supported deployment and testing on a separate device. |
 | Parts verification | Show a verification table with device details, storage, component serials, and battery statistics exposed over USB. Compare device identifiers and serials against a local reference and export the report as HTML. | Fixture tests. Live availability varies by device and iOS. Factory records and Apple repair history are unavailable through this workflow. |
+| Screen capture and logs | Take a screenshot through the device's existing screenshot service | Live screen, recording, and streaming logs are pending. Screenshot requires a device with the service available. |
+| Ringtones and media tools | Create a local M4R from the first 30 seconds of a selected audio file | Local conversion tested with FFmpeg. Ringtone sync, audio tags, media conversion, photo compression and deduplication are pending. |
+| Firmware browsing and import | Inspect a local IPSW, display version and build, and check the selected USB model against the manifest | Fixture tests. Online firmware browsing and Apple signing checks are pending. |
 | Backup restore, firmware restore, erase | Unavailable in the app | Requires a separate test device. |
-| Other toolbox utilities and managed services | Pending reference inventory | Establish requirements and observed outcomes before claiming parity. |
+| Contacts, migration, books and music management | Pending | Observe reference behavior and validate safe reads and supported writes on test hardware. |
+| App catalog, accessory lookup, cloud and factory records | Pending provider investigation | Requires an authorized service or supported public interface and live verification. |
+| Other toolbox tasks | Device-side settings and batch actions are pending | Observe supported actions on test hardware. Jailbreak exploits and security bypasses are outside implementation scope. |
 
 The everyday iPhone is the test device for USB, pairing, device info, read-only diagnostics, photo export, and backup creation only. Use a separate test device for device writes, restore, and erase workflows. No physical USB access is available in the current development environment.

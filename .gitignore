@@ -12,5 +12,7 @@ dist/
 /backup-*/
 /photos-*/
 /media-*/
+/screenshot-*/
+/ringtone-*/
 *.parts-reference.json
 docklane-parts-reference*.json
