@@ -1,6 +1,9 @@
 """Read component serials and compare them with a reference from the same phone."""
 
+from dataclasses import dataclass
+from datetime import datetime
 from gettext import gettext as _
+from html import escape
 import json
 import os
 from pathlib import Path
@@ -11,6 +14,17 @@ from xml.parsers.expat import ExpatError
 
 from . import device
 from .registry import BATTERY_CLASSES
+
+
+@dataclass(frozen=True)
+class VerificationReport:
+    rows: list[tuple[str, str, str, str]]
+    notes: list[str]
+    captured_at: str
+
+
+def report_columns():
+    return _("Check"), _("Saved reference"), _("Current reading"), _("Result")
 
 
 def part_queries():
@@ -63,8 +77,24 @@ def component_serial(properties, keys):
     return None, False
 
 
+def battery_metrics(properties):
+    readings = {}
+    for key, maximum in (
+        ("CycleCount", 100_000), ("MaximumCapacityPercent", 100),
+        ("DesignCapacity", 100_000), ("NominalChargeCapacity", 100_000),
+    ):
+        values = {value for entry in properties if type(value := entry.get(key)) is int
+                  and 0 <= value <= maximum}
+        if len(values) == 1:
+            value = values.pop()
+            if value or key == "CycleCount":
+                readings[key] = value
+    return readings
+
+
 def class_battery_serial(udid, cancel):
     notices = []
+    metrics = {}
     for entry_class in BATTERY_CLASSES:
         try:
             output = device.run_tool(
@@ -80,17 +110,21 @@ def class_battery_serial(udid, cancel):
         except (ValueError, plistlib.InvalidFileException, ExpatError):
             continue
         serial, conflict = component_serial(properties, ("BatterySerialNumber", "Serial"))
+        reported_metrics = battery_metrics(properties)
         if serial:
-            return serial, []
+            return serial, reported_metrics, []
+        if not metrics:
+            metrics = reported_metrics
         if conflict:
             notices.append(_("Conflicting serials from %s.") % entry_class)
-    return None, list(dict.fromkeys(notices))
+    return None, metrics, list(dict.fromkeys(notices))
 
 
 def read_parts(udid, cancel):
     if not device.valid_udid(udid):
         raise device.DeviceError(_("Select a connected USB device."))
     readings = {}
+    metrics = {}
     notices = []
     battery_notices = []
     for arguments, components in part_queries():
@@ -109,6 +143,8 @@ def read_parts(udid, cancel):
         except (ValueError, plistlib.InvalidFileException, ExpatError):
             query_notices.append(_("Diagnostics returned unreadable data for %s.") % labels)
             continue
+        if arguments[0] == "ioregentry":
+            metrics = battery_metrics(properties)
         for part, label, keys in components:
             serial, conflict = component_serial(properties, keys)
             if serial:
@@ -118,7 +154,9 @@ def read_parts(udid, cancel):
             else:
                 query_notices.append(_("Diagnostics returned no usable serial for %s.") % label)
     if "battery" not in readings:
-        battery_serial, errors = class_battery_serial(udid, cancel)
+        battery_serial, extra_metrics, errors = class_battery_serial(udid, cancel)
+        if extra_metrics and (battery_serial or not metrics):
+            metrics = extra_metrics
         if battery_serial:
             readings["battery"] = battery_serial
         else:
@@ -126,7 +164,7 @@ def read_parts(udid, cancel):
             if errors:
                 notices.append(_("Battery class lookup: %s") % " ".join(errors))
     device.check_cancelled(cancel)
-    return readings, notices
+    return readings, metrics, notices
 
 
 def load_reference(path, udid):
@@ -156,51 +194,97 @@ def reported_device_fields(udid, cancel):
         if isinstance(fields, dict):
             values.update(fields)
 
-    lines = [_("Device-reported values")]
+    readings = []
     for key, label in (
-        ("ProductType", _("Model identifier")), ("HardwareModel", _("Hardware model")),
+        ("DeviceName", _("Device name")), ("ProductType", _("Model identifier")),
+        ("HardwareModel", _("Hardware model")), ("RegulatoryModelNumber", _("Model number")),
         ("DeviceColor", _("Device color code")),
         ("DeviceEnclosureColor", _("Enclosure color code")), ("ModelNumber", _("Sales model")),
         ("RegionInfo", _("Sales region")), ("ProductVersion", _("iOS version")),
+        ("BuildVersion", _("iOS build")), ("ActivationState", _("Activation state")),
         ("SerialNumber", _("Device serial")), ("MLBSerialNumber", _("Logic board serial")),
         ("WiFiAddress", _("Wi-Fi address")), ("BluetoothAddress", _("Bluetooth address")),
         ("EthernetAddress", _("Ethernet address")),
     ):
         value = values.get(key)
-        lines.append(f"{label}: {value if isinstance(value, str) and value else _('Unavailable')}")
+        readings.append((label, value if isinstance(value, str) and value else None))
     capacity = values.get("TotalDiskCapacity")
-    size = _("%.1f GB") % (capacity / 10**9) if type(capacity) is int and capacity > 0 else _("Unavailable")
-    lines.append(f"{_('Storage capacity')}: {size}")
-    return lines
+    size = _("%.1f GB") % (capacity / 10**9) if type(capacity) is int and capacity > 0 else None
+    return [*readings, (_("Storage capacity"), size)]
 
 
 def report(udid, reference_path=None, cancel=None):
     reference = load_reference(reference_path, udid) if reference_path else {}
-    readings, notices = read_parts(udid, cancel)
-    if reference_path:
-        lines = [_("Comparison with a saved reference. A serial match cannot prove authenticity."), ""]
-    else:
-        lines = [_("Current readings. A saved reference is needed to detect changes."), ""]
+    readings, metrics, notices = read_parts(udid, cancel)
+    unavailable = _("Unavailable")
+    rows = [(label, "—", value or unavailable, _("Read") if value else unavailable)
+            for label, value in reported_device_fields(udid, cancel)]
     for _arguments, components in part_queries():
         for part, label, _keys in components:
             reading = readings.get(part)
             previous = serial_value(reference.get(part))
             if reading and previous:
                 status = _("Matches reference") if reading == previous else _("Differs from reference")
+            elif reading:
+                status = _("No reference")
             else:
                 status = _("Unverifiable")
-            lines.append(_("%(part)s: %(serial)s — %(status)s") % {
-                "part": label, "serial": reading or _("Unavailable"), "status": status,
-            })
-            if previous:
-                lines.append(_("  Reference serial: %s") % previous)
-    lines.extend(["", *reported_device_fields(udid, cancel), "", *notices,
-                  _("On iPhone: Settings → General → About → Parts and Service History.")])
-    return "\n".join(lines)
+            rows.append((_("%s serial") % label, previous or "—", reading or unavailable, status))
+    for key, label, template in (
+        ("CycleCount", _("Battery charge cycles"), "%d"),
+        ("MaximumCapacityPercent", _("Battery maximum capacity"), "%d%%"),
+        ("DesignCapacity", _("Battery design capacity"), _("%d mAh")),
+        ("NominalChargeCapacity", _("Battery nominal capacity"), _("%d mAh")),
+    ):
+        value = metrics.get(key)
+        rows.append((label, "—", template % value if value is not None else unavailable,
+                     _("Read") if value is not None else unavailable))
+    notes = [
+        _("Factory records are unavailable. A saved reference records an earlier reading from this iPhone."),
+        _("On iPhone: Settings → General → About → Parts and Service History."),
+        *notices,
+    ]
+    return VerificationReport(rows, notes, datetime.now().astimezone().strftime("%Y-%m-%d %H:%M %Z"))
+
+
+def write_private_file(path, contents):
+    with open(path, "x", encoding="utf-8",
+              opener=lambda filename, flags: os.open(filename, flags, 0o600)) as target:
+        target.write(contents)
+
+
+def save_report(report, path, cancel=None):
+    device.check_cancelled(cancel)
+    title = escape(_("Docklane device verification report"))
+    headers = "".join(f"<th scope='col'>{escape(label)}</th>" for label in report_columns())
+    rows = "".join(
+        "<tr>" + f"<th scope='row'>{escape(label)}</th>"
+        + "".join(f"<td>{escape(value)}</td>" for value in values) + "</tr>\n"
+        for label, *values in report.rows
+    )
+    notes = "".join(f"<p>{escape(note)}</p>" for note in report.notes)
+    write_private_file(path, f"""<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title}</title>
+<style>
+body {{font: 1rem/1.5 system-ui, sans-serif; max-width: 66rem; margin: 2rem auto; padding: 0 1rem; color: #16242b}}
+h1 {{margin-bottom: 0}}
+table {{width: 100%; border-collapse: collapse; text-align: start}}
+th, td {{padding: .45rem .65rem; border-bottom: 1px solid #d7e1e4; text-align: start; overflow-wrap: anywhere}}
+thead {{background: #dceef0}}
+tbody tr:nth-child(even) {{background: #f3f7f8}}
+</style>
+<h1>{title}</h1>
+<p>{escape(report.captured_at)}</p>
+<table><thead><tr>{headers}</tr></thead><tbody>{rows}</tbody></table>
+{notes}
+""")
+    return _("Saved verification report to %s") % path
 
 
 def save_reference(udid, path, cancel=None):
-    readings, notices = read_parts(udid, cancel)
+    readings, _metrics, notices = read_parts(udid, cancel)
     if not readings:
         raise device.DeviceError("\n".join([
             _("No component serials were available to save."),
@@ -208,7 +292,5 @@ def save_reference(udid, path, cancel=None):
             *notices,
         ]))
     document = json.dumps({"version": 1, "device_id": udid, "parts": readings}, indent=2) + "\n"
-    with open(path, "x", encoding="utf-8",
-              opener=lambda filename, flags: os.open(filename, flags, 0o600)) as target:
-        target.write(document)
+    write_private_file(path, document)
     return _("Saved parts reference to %s") % path

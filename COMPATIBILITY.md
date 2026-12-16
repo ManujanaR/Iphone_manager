@@ -15,7 +15,7 @@ The Windows verification flow references the vendor inspection page and a device
 | Photo and media transfer | Read-only AFC export to the Linux computer | Fixture tests. Real iPhone pending. File import and on-device management pending. |
 | Local backup | MobileBackup2 with a new folder per backup | Fixture tests. Real iPhone pending. |
 | Apps and diagnostics | View installed apps and diagnostics returned by the device | App management parity pending. |
-| Parts verification | Show device details, storage capacity, and component serials exposed over USB. Compare parts against a saved reference for the same device. | Fixture tests. Live availability varies by device and iOS. Factory records and Apple repair history are unavailable through this workflow. |
+| Parts verification | Show a verification table with device details, storage, component serials, and battery statistics exposed over USB. Compare parts against a local reference and export the report as HTML. | Fixture tests. Live availability varies by device and iOS. Factory records and Apple repair history are unavailable through this workflow. |
 | Backup restore, firmware restore, erase | Unavailable in the app | Requires a separate test device. |
 | Other toolbox utilities and managed services | Pending reference inventory | Establish requirements and observed outcomes before claiming parity. |
 

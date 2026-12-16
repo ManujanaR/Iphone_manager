@@ -64,7 +64,7 @@ class Window(Gtk.ApplicationWindow):
             self.actions.append(button)
             actions.add(button)
         for label, handler in (
-            (_("Parts report"), self.show_parts_report),
+            (_("Verification report"), self.show_parts_report),
             (_("Save parts reference"), self.save_parts_reference),
         ):
             button = Gtk.Button(label=label)
@@ -119,18 +119,70 @@ class Window(Gtk.ApplicationWindow):
 
     def show_parts_report(self, _button):
         selected = self.devices.get_active_id()
-        title = _("Parts report")
+        self.start(_("Reading verification report"), parts.report, selected,
+                   on_success=self.present_verification_report)
+
+    def compare_parts_reference(self):
+        selected = self.devices.get_active_id()
         dialog = Gtk.FileChooserDialog(title=_("Choose a saved parts reference to compare"),
                                        transient_for=self, action=Gtk.FileChooserAction.OPEN)
-        read_current = 1
         dialog.add_button(_("_Cancel"), Gtk.ResponseType.CANCEL)
-        dialog.add_button(_("Read current parts"), read_current)
         dialog.add_button(_("Compare with reference"), Gtk.ResponseType.OK)
-        response = dialog.run()
-        path = dialog.get_filename() if response == Gtk.ResponseType.OK else None
+        path = dialog.get_filename() if dialog.run() == Gtk.ResponseType.OK else None
         dialog.destroy()
-        if response == read_current or path:
-            self.start(title, parts.report, selected, path)
+        if path:
+            self.start(_("Comparing verification report"), parts.report, selected, path,
+                       on_success=self.present_verification_report)
+
+    def present_verification_report(self, report):
+        self.status.set_text(_("Verification report ready."))
+        dialog = Gtk.Dialog(title=_("Device verification"), transient_for=self, modal=True)
+        dialog.set_default_size(900, 600)
+        save_html, compare = 1, 2
+        dialog.add_button(_("Compare reference…"), compare)
+        dialog.add_button(_("Save HTML report…"), save_html)
+        dialog.add_button(_("_Close"), Gtk.ResponseType.CLOSE)
+        dialog.set_default_response(Gtk.ResponseType.CLOSE)
+        content = dialog.get_content_area()
+        content.set_border_width(16)
+        content.set_spacing(10)
+        timestamp = Gtk.Label(label=report.captured_at, xalign=0)
+        content.pack_start(timestamp, False, False, 0)
+        model = Gtk.ListStore(str, str, str, str)
+        for row in report.rows:
+            model.append(row)
+        table = Gtk.TreeView(model=model, grid_lines=Gtk.TreeViewGridLines.HORIZONTAL)
+        table.get_accessible().set_name(_("Device verification readings"))
+        for index, title in enumerate(parts.report_columns()):
+            column = Gtk.TreeViewColumn(title, Gtk.CellRendererText(), text=index)
+            column.set_resizable(True)
+            column.set_expand(True)
+            table.append_column(column)
+        scroll = Gtk.ScrolledWindow(shadow_type=Gtk.ShadowType.IN)
+        scroll.add(table)
+        content.pack_start(scroll, True, True, 0)
+        notes = Gtk.Label(label="\n".join(report.notes), xalign=0, wrap=True, selectable=True)
+        notes.set_max_width_chars(88)
+        content.pack_start(notes, False, False, 0)
+        dialog.show_all()
+        response = dialog.run()
+        dialog.destroy()
+        if response == compare:
+            self.compare_parts_reference()
+        elif response == save_html:
+            self.save_verification_report(report)
+
+    def save_verification_report(self, report):
+        title = _("Save verification report")
+        dialog = Gtk.FileChooserDialog(title=title, transient_for=self,
+                                       action=Gtk.FileChooserAction.SAVE)
+        dialog.set_current_name("docklane-verification.html")
+        dialog.add_button(_("_Cancel"), Gtk.ResponseType.CANCEL)
+        dialog.add_button(_("_Save"), Gtk.ResponseType.OK)
+        path = dialog.get_filename() if dialog.run() == Gtk.ResponseType.OK else None
+        dialog.destroy()
+        if path:
+            self.start(title, parts.save_report, report, path)
 
     def save_parts_reference(self, _button):
         selected = self.devices.get_active_id()

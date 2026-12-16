@@ -20,7 +20,7 @@ def mocked_readings(*responses):
     outputs.extend([plistlib.dumps({}).decode()] * 2)
     with (
         patch.object(device, "device_command", side_effect=outputs) as command,
-        patch.object(parts, "class_battery_serial", return_value=(None, [])),
+        patch.object(parts, "class_battery_serial", return_value=(None, {}, [])),
     ):
         yield command
 
@@ -35,12 +35,12 @@ class PartsTests(unittest.TestCase):
              {"BackCameraModuleSerialNumString": b"RC001234\0"}],
         ):
             report = parts.report(UDID)
-        self.assertIn("Battery: BATT12345 — Unverifiable", report)
-        self.assertIn("Display: Unavailable — Unverifiable", report)
-        self.assertIn("Front camera: Unavailable — Unverifiable", report)
-        self.assertIn("Rear camera: RC001234 — Unverifiable", report)
-        self.assertIn("Could not read hardware data for Display: Unsupported", report)
-        self.assertIn("Diagnostics returned conflicting serials for Front camera.", report)
+        self.assertIn(("Battery serial", "—", "BATT12345", "No reference"), report.rows)
+        self.assertIn(("Display serial", "—", "Unavailable", "Unverifiable"), report.rows)
+        self.assertIn(("Front camera serial", "—", "Unavailable", "Unverifiable"), report.rows)
+        self.assertIn(("Rear camera serial", "—", "RC001234", "No reference"), report.rows)
+        self.assertIn("Could not read hardware data for Display: Unsupported", report.notes)
+        self.assertIn("Diagnostics returned conflicting serials for Front camera.", report.notes)
 
     def test_compare_reference_detects_equal_and_different_serials(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -58,9 +58,9 @@ class PartsTests(unittest.TestCase):
                 {},
             ):
                 report = parts.report(UDID, reference)
-            self.assertIn("Battery: BATT54321 — Differs from reference", report)
-            self.assertIn("Display: DISP12345 — Matches reference", report)
-            self.assertIn("Rear camera: Unavailable — Unverifiable", report)
+            self.assertIn(("Battery serial", "BATT12345", "BATT54321", "Differs from reference"), report.rows)
+            self.assertIn(("Display serial", "DISP12345", "DISP12345", "Matches reference"), report.rows)
+            self.assertIn(("Rear camera serial", "—", "Unavailable", "Unverifiable"), report.rows)
 
     def test_reject_reference_from_another_device_before_usb_reads(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -93,7 +93,7 @@ class PartsTests(unittest.TestCase):
         failure = device.DeviceError("No registry data for IOPMPowerSource.")
         battery = plistlib.dumps({"IORegistry": {"BatteryData": {"Serial": "BATT12345"}}})
         with patch.object(device, "run_tool", side_effect=[failure, battery.decode()]) as run:
-            self.assertEqual(parts.class_battery_serial(UDID, None), ("BATT12345", []))
+            self.assertEqual(parts.class_battery_serial(UDID, None), ("BATT12345", {}, []))
         self.assertEqual([call.args[0][-1] for call in run.call_args_list],
                          ["IOPMPowerSource", "AppleSmartBatteryPack"])
 
@@ -104,6 +104,32 @@ class PartsTests(unittest.TestCase):
             {"TotalDiskCapacity": 256_000_000_000},
         ):
             report = parts.report(UDID)
-        self.assertIn("Model identifier: iPhone14,2", report)
-        self.assertIn("Storage capacity: 256.0 GB", report)
-        self.assertIn("Battery: Unavailable — Unverifiable", report)
+        self.assertIn(("Model identifier", "—", "iPhone14,2", "Read"), report.rows)
+        self.assertIn(("Storage capacity", "—", "256.0 GB", "Read"), report.rows)
+        self.assertIn(("Battery serial", "—", "Unavailable", "Unverifiable"), report.rows)
+
+    def test_report_keeps_battery_statistics_when_the_serial_is_unavailable(self):
+        with mocked_readings(
+            {"CycleCount": 0, "MaximumCapacityPercent": 93, "DesignCapacity": 3095}, {}, {},
+        ):
+            report = parts.report(UDID)
+        self.assertIn(("Battery charge cycles", "—", "0", "Read"), report.rows)
+        self.assertIn(("Battery maximum capacity", "—", "93%", "Read"), report.rows)
+        self.assertIn(("Battery design capacity", "—", "3095 mAh", "Read"), report.rows)
+        self.assertIn(("Battery serial", "—", "Unavailable", "Unverifiable"), report.rows)
+
+    def test_save_html_escapes_device_data_and_preserves_existing_files(self):
+        with mocked_readings({}, {}, {}, {"DeviceName": "<Phone & accessories>"}):
+            report = parts.report(UDID)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "docklane-verification.html"
+            parts.save_report(report, path)
+            html = path.read_text()
+            self.assertIn("Saved reference", html)
+            self.assertIn("&lt;Phone &amp; accessories&gt;", html)
+            self.assertNotIn("<Phone & accessories>", html)
+            self.assertNotIn(UDID, html)
+            self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+            with self.assertRaises(FileExistsError):
+                parts.save_report(report, path)
+            self.assertEqual(path.read_text(), html)
