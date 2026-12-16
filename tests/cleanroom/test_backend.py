@@ -192,3 +192,34 @@ def test_ipsw_manifest_is_read_without_extracting(tmp_path):
     assert result["models"] == ["iPhone14,2"]
     assert result["signed"] is None
     assert list(tmp_path.iterdir()) == [archive]
+
+
+def test_firmware_restore_requires_separate_erase_confirmation():
+    with pytest.raises(transport.BackendError, match="Confirm erase separately"):
+        asyncio.run(firmware.apply_signed_ipsw(PHONE, "example.ipsw", confirmed=True, erase=True))
+
+
+def test_firmware_restore_adapter_pins_the_ecid_and_uses_local_ipsw(monkeypatch, tmp_path):
+    archive = tmp_path / "device.ipsw"
+    with ZipFile(archive, "w") as file:
+        file.writestr("BuildManifest.plist", plistlib.dumps({"SupportedProductTypes": ["iPhone14,2"]}))
+
+    async def get_value(*, key):
+        return {"ProductType": "iPhone14,2", "UniqueChipID": 12345}[key]
+
+    @asynccontextmanager
+    async def connect(identifier):
+        assert identifier == PHONE
+        yield SimpleNamespace(get_value=get_value)
+
+    async def wait():
+        return 0
+
+    async def spawn(*args, **kwargs):
+        assert args[1:] == ("-m", "pymobiledevice3", "restore", "update",
+                            "--ecid", "0x3039", "--ipsw", str(archive))
+        return SimpleNamespace(wait=wait)
+
+    monkeypatch.setattr(firmware, "session", connect)
+    monkeypatch.setattr(asyncio, "create_subprocess_exec", spawn)
+    asyncio.run(firmware.apply_signed_ipsw(PHONE, archive, confirmed=True))

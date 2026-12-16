@@ -83,6 +83,23 @@ async def backup(identifier, parent):
     return folder.rename(folder.with_suffix(""))
 
 
+async def restore_backup(identifier, directory, *, password="", confirmed=False):
+    require_lab(confirmed)
+    from pymobiledevice3.services.mobilebackup2 import Mobilebackup2Service
+
+    directory = Path(directory).resolve(strict=True)
+    async with session(identifier) as client, Mobilebackup2Service(client) as service:
+        source = directory / identifier
+        if source.resolve() != source or not source.is_dir():
+            raise BackendError("Choose a completed local backup of the selected device.")
+        with (source / "Status.plist").open("rb") as stream:
+            status = plistlib.load(stream)
+        if not isinstance(status, dict) or status.get("SnapshotState") != "finished":
+            raise BackendError("The selected backup does not report completion.")
+        await service.restore(backup_directory=directory, source=identifier,
+                              password=password, system=False, remove=False)
+
+
 async def screenshot(identifier, parent):
     from pymobiledevice3.services.screenshot import ScreenshotService
 

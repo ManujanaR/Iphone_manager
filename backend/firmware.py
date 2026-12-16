@@ -5,11 +5,13 @@ import json
 from pathlib import Path
 import plistlib
 import re
+import sys
 from urllib.request import Request, urlopen
 from xml.parsers.expat import ExpatError
 from zipfile import BadZipFile, ZipFile
 
-from .transport import BackendError
+from .files import require_lab
+from .transport import BackendError, session
 
 
 def inspect_ipsw(path):
@@ -62,3 +64,32 @@ async def catalog(model):
     if not device_model(model):
         raise BackendError("A valid device model is needed to look up firmware.")
     return await asyncio.to_thread(_catalog, model)
+
+
+async def apply_signed_ipsw(identifier, path, *, confirmed=False, erase=False, confirm_erase=False):
+    require_lab(confirmed)
+    if erase and not confirm_erase:
+        raise BackendError("Confirm erase separately before starting a firmware restore.")
+    path = Path(path).resolve(strict=True)
+    manifest = inspect_ipsw(path)
+    async with session(identifier) as client:
+        model = await client.get_value(key="ProductType")
+        ecid = await client.get_value(key="UniqueChipID")
+    if model not in manifest["models"] or type(ecid) is not int or ecid <= 0:
+        raise BackendError("The selected device could not be matched to the IPSW and its ECID.")
+    arguments = ["restore", "update", "--ecid", hex(ecid), "--ipsw", str(path)]
+    if erase:
+        arguments.append("--erase")
+    process = await asyncio.create_subprocess_exec(
+        sys.executable, "-m", "pymobiledevice3", *arguments,
+        stdin=asyncio.subprocess.DEVNULL,
+    )
+    # An already-started restore owns the device until the upstream process exits.
+    finished = asyncio.create_task(process.wait())
+    try:
+        status = await asyncio.shield(finished)
+    except asyncio.CancelledError:
+        await finished
+        raise
+    if status:
+        raise BackendError(f"The signed firmware operation ended with status {status}.")
