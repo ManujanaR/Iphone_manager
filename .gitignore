@@ -17,3 +17,6 @@ dist/
 /device-logs-*/
 *.parts-reference.json
 docklane-parts-reference*.json
+*.egg-info/
+.venv/
+.pytest_cache/

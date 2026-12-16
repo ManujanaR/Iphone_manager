@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "docklane-cleanroom"
+version = "0.1.0"
+description = "Native Linux iPhone and iPad manager"
+license = "GPL-3.0-only"
+license-files = ["COPYING.cleanroom", "COPYING.GPL-3"]
+requires-python = ">=3.11"
+dependencies = ["pymobiledevice3==11.77.5"]
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+
+[project.scripts]
+docklane-next = "frontend.__main__:main"
+
+[tool.setuptools]
+packages = ["backend", "frontend"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests/cleanroom"]
+pythonpath = ["."]

@@ -1,0 +1,7 @@
+The original implementation in backend/ and frontend/, its clean-room tests,
+and the clean-room architecture specification may be redistributed and modified
+under version 3 of the GNU General Public License.
+
+The GNU GPL version 3 text is included in COPYING.GPL-3.
+The files in the existing docklane/ application and third-party material retain
+their respective terms.
