@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Docklane\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 01:29+0530\n"
+"POT-Creation-Date: 2026-12-17 01:33+0530\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -65,7 +65,7 @@ msgstr ""
 msgid "Verification report"
 msgstr ""
 
-#: docklane/__main__.py:68 docklane/__main__.py:189
+#: docklane/__main__.py:68 docklane/__main__.py:190
 msgid "Save parts reference"
 msgstr ""
 
@@ -77,8 +77,8 @@ msgstr ""
 msgid "Cancel"
 msgstr ""
 
-#: docklane/__main__.py:109 docklane/__main__.py:129 docklane/__main__.py:180
-#: docklane/__main__.py:193
+#: docklane/__main__.py:109 docklane/__main__.py:129 docklane/__main__.py:181
+#: docklane/__main__.py:194
 msgid "_Cancel"
 msgstr ""
 
@@ -107,22 +107,18 @@ msgid "Comparing verification report"
 msgstr ""
 
 #: docklane/__main__.py:138
-msgid "Verification report ready."
-msgstr ""
-
-#: docklane/__main__.py:139
 msgid "Device verification"
 msgstr ""
 
-#: docklane/__main__.py:142
+#: docklane/__main__.py:141
 msgid "Compare reference…"
 msgstr ""
 
-#: docklane/__main__.py:143
+#: docklane/__main__.py:142
 msgid "Save HTML report…"
 msgstr ""
 
-#: docklane/__main__.py:144
+#: docklane/__main__.py:143
 msgid "_Close"
 msgstr ""
 
@@ -130,49 +126,53 @@ msgstr ""
 msgid "Device verification readings"
 msgstr ""
 
-#: docklane/__main__.py:176
+#: docklane/__main__.py:168
+msgid "Verification report ready."
+msgstr ""
+
+#: docklane/__main__.py:177
 msgid "Save verification report"
 msgstr ""
 
-#: docklane/__main__.py:181 docklane/__main__.py:194
+#: docklane/__main__.py:182 docklane/__main__.py:195
 msgid "_Save"
 msgstr ""
 
-#: docklane/__main__.py:204
+#: docklane/__main__.py:205
 #, python-format
 msgid "Device ending in %s"
 msgstr ""
 
-#: docklane/__main__.py:211
+#: docklane/__main__.py:212
 msgid "Unlock and connect your iPhone or iPad using a USB cable."
 msgstr ""
 
-#: docklane/__main__.py:212
+#: docklane/__main__.py:213
 msgid "Select a device and an action."
 msgstr ""
 
-#: docklane/__main__.py:214
+#: docklane/__main__.py:215
 #, python-format
 msgid "USB devices found: %d"
 msgstr ""
 
-#: docklane/__main__.py:243
+#: docklane/__main__.py:244
 msgid "Operation did not complete."
 msgstr ""
 
-#: docklane/__main__.py:248
+#: docklane/__main__.py:249
 msgid "Completed."
 msgstr ""
 
-#: docklane/__main__.py:256
+#: docklane/__main__.py:257
 msgid "Cancelling…"
 msgstr ""
 
-#: docklane/__main__.py:261
+#: docklane/__main__.py:262
 msgid "Wait for the operation to finish, or choose Cancel."
 msgstr ""
 
-#: docklane/__main__.py:269
+#: docklane/__main__.py:270
 msgid "Check GTK availability"
 msgstr ""
 
@@ -195,7 +195,7 @@ msgstr ""
 msgid "%s failed."
 msgstr ""
 
-#: docklane/device.py:81 docklane/device.py:188 docklane/parts.py:123
+#: docklane/device.py:81 docklane/device.py:188 docklane/parts.py:125
 msgid "Select a connected USB device."
 msgstr ""
 
@@ -211,11 +211,11 @@ msgstr ""
 msgid "Name"
 msgstr ""
 
-#: docklane/device.py:100 docklane/parts.py:196
+#: docklane/device.py:100 docklane/parts.py:199
 msgid "Model identifier"
 msgstr ""
 
-#: docklane/device.py:101 docklane/parts.py:200
+#: docklane/device.py:101 docklane/parts.py:203
 msgid "iOS version"
 msgstr ""
 
@@ -223,7 +223,7 @@ msgstr ""
 msgid "Build"
 msgstr ""
 
-#: docklane/device.py:102 docklane/parts.py:197
+#: docklane/device.py:102 docklane/parts.py:200
 msgid "Hardware model"
 msgstr ""
 
@@ -231,7 +231,7 @@ msgstr ""
 msgid "Device class"
 msgstr ""
 
-#: docklane/device.py:105 docklane/device.py:118 docklane/parts.py:216
+#: docklane/device.py:105 docklane/device.py:118 docklane/parts.py:219
 msgid "Unavailable"
 msgstr ""
 
@@ -321,179 +321,179 @@ msgstr ""
 msgid "Rear camera"
 msgstr ""
 
-#: docklane/parts.py:117
+#: docklane/parts.py:119
 #, python-format
 msgid "Conflicting serials from %s."
 msgstr ""
 
-#: docklane/parts.py:137
+#: docklane/parts.py:139
 msgid "[device ID]"
 msgstr ""
 
-#: docklane/parts.py:138
+#: docklane/parts.py:140
 #, python-format
 msgid "Could not read hardware data for %(parts)s: %(error)s"
 msgstr ""
 
-#: docklane/parts.py:142
+#: docklane/parts.py:144
 #, python-format
 msgid "Diagnostics returned unreadable data for %s."
 msgstr ""
 
-#: docklane/parts.py:151
+#: docklane/parts.py:153
 #, python-format
 msgid "Diagnostics returned conflicting serials for %s."
 msgstr ""
 
-#: docklane/parts.py:153
+#: docklane/parts.py:155
 #, python-format
 msgid "Diagnostics returned no usable serial for %s."
 msgstr ""
 
-#: docklane/parts.py:162
+#: docklane/parts.py:165
 #, python-format
 msgid "Battery class lookup: %s"
 msgstr ""
 
-#: docklane/parts.py:175
+#: docklane/parts.py:178
 msgid "Could not read the Docklane parts reference."
 msgstr ""
 
-#: docklane/parts.py:177
+#: docklane/parts.py:180
 msgid "This reference belongs to a different iPhone."
 msgstr ""
 
-#: docklane/parts.py:196
+#: docklane/parts.py:199
 msgid "Device name"
 msgstr ""
 
-#: docklane/parts.py:197
+#: docklane/parts.py:200
 msgid "Model number"
 msgstr ""
 
-#: docklane/parts.py:198
+#: docklane/parts.py:201
 msgid "Device color code"
 msgstr ""
 
-#: docklane/parts.py:199
+#: docklane/parts.py:202
 msgid "Enclosure color code"
 msgstr ""
 
-#: docklane/parts.py:199
+#: docklane/parts.py:202
 msgid "Sales model"
 msgstr ""
 
-#: docklane/parts.py:200
+#: docklane/parts.py:203
 msgid "Sales region"
 msgstr ""
 
-#: docklane/parts.py:201
+#: docklane/parts.py:204
 msgid "iOS build"
 msgstr ""
 
-#: docklane/parts.py:201
+#: docklane/parts.py:204
 msgid "Activation state"
 msgstr ""
 
-#: docklane/parts.py:202
+#: docklane/parts.py:205
 msgid "Device serial"
 msgstr ""
 
-#: docklane/parts.py:202
+#: docklane/parts.py:205
 msgid "Logic board serial"
 msgstr ""
 
-#: docklane/parts.py:203
+#: docklane/parts.py:206
 msgid "Wi-Fi address"
 msgstr ""
 
-#: docklane/parts.py:203
+#: docklane/parts.py:206
 msgid "Bluetooth address"
 msgstr ""
 
-#: docklane/parts.py:204
+#: docklane/parts.py:207
 msgid "Ethernet address"
 msgstr ""
 
-#: docklane/parts.py:209
+#: docklane/parts.py:212
 #, python-format
 msgid "%.1f GB"
 msgstr ""
 
-#: docklane/parts.py:210
+#: docklane/parts.py:213
 msgid "Storage capacity"
 msgstr ""
 
-#: docklane/parts.py:217 docklane/parts.py:238
+#: docklane/parts.py:220 docklane/parts.py:241
 msgid "Read"
 msgstr ""
 
-#: docklane/parts.py:224
+#: docklane/parts.py:227
 msgid "Matches reference"
 msgstr ""
 
-#: docklane/parts.py:224
+#: docklane/parts.py:227
 msgid "Differs from reference"
 msgstr ""
 
-#: docklane/parts.py:226
+#: docklane/parts.py:229
 msgid "No reference"
 msgstr ""
 
-#: docklane/parts.py:228
+#: docklane/parts.py:231
 msgid "Unverifiable"
 msgstr ""
 
-#: docklane/parts.py:229
+#: docklane/parts.py:232
 #, python-format
 msgid "%s serial"
 msgstr ""
 
-#: docklane/parts.py:231
+#: docklane/parts.py:234
 msgid "Battery charge cycles"
 msgstr ""
 
-#: docklane/parts.py:232
+#: docklane/parts.py:235
 msgid "Battery maximum capacity"
 msgstr ""
 
-#: docklane/parts.py:233
+#: docklane/parts.py:236
 msgid "Battery design capacity"
 msgstr ""
 
-#: docklane/parts.py:233 docklane/parts.py:234
+#: docklane/parts.py:236 docklane/parts.py:237
 #, python-format
 msgid "%d mAh"
 msgstr ""
 
-#: docklane/parts.py:234
+#: docklane/parts.py:237
 msgid "Battery nominal capacity"
 msgstr ""
 
-#: docklane/parts.py:240
+#: docklane/parts.py:243
 msgid ""
 "Factory records are unavailable. A saved reference records an earlier "
 "reading from this iPhone."
 msgstr ""
 
-#: docklane/parts.py:241
+#: docklane/parts.py:244
 msgid "On iPhone: Settings → General → About → Parts and Service History."
 msgstr ""
 
-#: docklane/parts.py:255
+#: docklane/parts.py:258
 msgid "Docklane device verification report"
 msgstr ""
 
-#: docklane/parts.py:280
+#: docklane/parts.py:283
 #, python-format
 msgid "Saved verification report to %s"
 msgstr ""
 
-#: docklane/parts.py:287
+#: docklane/parts.py:290
 msgid "No component serials were available to save."
 msgstr ""
 
-#: docklane/parts.py:293
+#: docklane/parts.py:296
 #, python-format
 msgid "Saved parts reference to %s"
 msgstr ""

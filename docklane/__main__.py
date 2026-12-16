@@ -135,7 +135,6 @@ class Window(Gtk.ApplicationWindow):
                        on_success=self.present_verification_report)
 
     def present_verification_report(self, report):
-        self.status.set_text(_("Verification report ready."))
         dialog = Gtk.Dialog(title=_("Device verification"), transient_for=self, modal=True)
         dialog.set_default_size(900, 600)
         save_html, compare = 1, 2
@@ -151,7 +150,8 @@ class Window(Gtk.ApplicationWindow):
         model = Gtk.ListStore(str, str, str, str)
         for row in report.rows:
             model.append(row)
-        table = Gtk.TreeView(model=model, grid_lines=Gtk.TreeViewGridLines.HORIZONTAL)
+        table = Gtk.TreeView(model=model)
+        table.set_grid_lines(Gtk.TreeViewGridLines.HORIZONTAL)
         table.get_accessible().set_name(_("Device verification readings"))
         for index, title in enumerate(parts.report_columns()):
             column = Gtk.TreeViewColumn(title, Gtk.CellRendererText(), text=index)
@@ -165,6 +165,7 @@ class Window(Gtk.ApplicationWindow):
         notes.set_max_width_chars(88)
         content.pack_start(notes, False, False, 0)
         dialog.show_all()
+        self.status.set_text(_("Verification report ready."))
         response = dialog.run()
         dialog.destroy()
         if response == compare:
