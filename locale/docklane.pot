@@ -231,8 +231,8 @@ msgstr ""
 msgid "Device class"
 msgstr ""
 
-#: docklane/device.py:105 docklane/device.py:118 docklane/parts.py:276
-#: docklane/parts.py:292
+#: docklane/device.py:105 docklane/device.py:118 docklane/parts.py:278
+#: docklane/parts.py:294
 msgid "Unavailable"
 msgstr ""
 
@@ -434,94 +434,94 @@ msgstr ""
 
 #: docklane/parts.py:273
 #, python-format
-msgid "%.1f GB (%d bytes)"
+msgid "%(gigabytes).1f GB (%(bytes)d bytes)"
 msgstr ""
 
-#: docklane/parts.py:274
+#: docklane/parts.py:276
 #, python-format
 msgid "%.1f GB"
 msgstr ""
 
-#: docklane/parts.py:278 docklane/parts.py:311
+#: docklane/parts.py:280 docklane/parts.py:313
 msgid "Read"
 msgstr ""
 
-#: docklane/parts.py:280
+#: docklane/parts.py:282
 msgid "Unverifiable"
 msgstr ""
 
-#: docklane/parts.py:282
+#: docklane/parts.py:284
 msgid "No reference"
 msgstr ""
 
-#: docklane/parts.py:284
+#: docklane/parts.py:286
 msgid "Unchanged"
 msgstr ""
 
-#: docklane/parts.py:284
+#: docklane/parts.py:286
 msgid "Changed"
 msgstr ""
 
-#: docklane/parts.py:302
+#: docklane/parts.py:304
 #, python-format
 msgid "%s serial"
 msgstr ""
 
-#: docklane/parts.py:304
+#: docklane/parts.py:306
 msgid "Battery charge cycles"
 msgstr ""
 
-#: docklane/parts.py:305
+#: docklane/parts.py:307
 msgid "Battery maximum capacity"
 msgstr ""
 
-#: docklane/parts.py:306
+#: docklane/parts.py:308
 msgid "Battery design capacity"
 msgstr ""
 
-#: docklane/parts.py:306 docklane/parts.py:307
+#: docklane/parts.py:308 docklane/parts.py:309
 #, python-format
 msgid "%d mAh"
 msgstr ""
 
-#: docklane/parts.py:307
+#: docklane/parts.py:309
 msgid "Battery nominal capacity"
 msgstr ""
 
-#: docklane/parts.py:313
+#: docklane/parts.py:315
 msgid ""
 "Factory records are unavailable. A saved reference records an earlier "
 "reading from this iPhone."
 msgstr ""
 
-#: docklane/parts.py:314
+#: docklane/parts.py:316
 msgid ""
 "iOS-reported component serials come from device configuration. The hardware "
 "readings are listed separately."
 msgstr ""
 
-#: docklane/parts.py:315
+#: docklane/parts.py:317
 msgid "On iPhone: Settings → General → About → Parts and Service History."
 msgstr ""
 
-#: docklane/parts.py:319
+#: docklane/parts.py:321
 msgid "For the A-number, open Settings → General → About and tap Model Number."
 msgstr ""
 
-#: docklane/parts.py:331
+#: docklane/parts.py:333
 msgid "Docklane device verification report"
 msgstr ""
 
-#: docklane/parts.py:356
+#: docklane/parts.py:358
 #, python-format
 msgid "Saved verification report to %s"
 msgstr ""
 
-#: docklane/parts.py:365
+#: docklane/parts.py:367
 msgid "No device identifiers or component serials were available to save."
 msgstr ""
 
-#: docklane/parts.py:373
+#: docklane/parts.py:375
 #, python-format
 msgid "Saved verification reference to %s"
 msgstr ""

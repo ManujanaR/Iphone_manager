@@ -270,7 +270,9 @@ def verification_row(label, reading, previous, compare=True, capacity=False):
         if not capacity:
             return value
         if previous is not None and reading is not None and reading != previous:
-            return _("%.1f GB (%d bytes)") % (value / 10**9, value)
+            return _("%(gigabytes).1f GB (%(bytes)d bytes)") % {
+                "gigabytes": value / 10**9, "bytes": value,
+            }
         return _("%.1f GB") % (value / 10**9)
 
     unavailable = _("Unavailable")
