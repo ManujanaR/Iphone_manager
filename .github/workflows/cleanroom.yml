@@ -1,7 +1,7 @@
 name: Clean-room Linux build
 on:
   push:
-    branches: ['cleanroom/**']
+    branches: [main]
   pull_request:
     paths: ['backend/**', 'frontend/**', 'tests/cleanroom/**', 'pyproject.toml', '.github/workflows/cleanroom.yml']
   workflow_dispatch:

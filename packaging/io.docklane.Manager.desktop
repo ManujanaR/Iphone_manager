@@ -1,8 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Docklane
-Comment=Manage an iPhone or iPad over USB
-Exec=docklane
-Icon=phone
-Terminal=false
-Categories=Utility;
